@@ -7,7 +7,7 @@ The SDK requires Go 1.26 or newer and uses only the Go standard library.
 ## Install
 
 ```sh
-go get github.com/adanos-software/adanos-go-sdk@v1.0.0
+go get github.com/adanos-software/adanos-go-sdk@v1.0.1
 ```
 
 ## Get stock sentiment
