@@ -29,6 +29,8 @@ func modelRegistry() map[string]reflect.Type {
 		"CryptoSearchSummary":                reflect.TypeFor[adanos.CryptoSearchSummary](),
 		"CryptoStatsResponse":                reflect.TypeFor[adanos.CryptoStatsResponse](),
 		"CryptoSubredditCount":               reflect.TypeFor[adanos.CryptoSubredditCount](),
+		"CryptoSubredditTokenDay":            reflect.TypeFor[adanos.CryptoSubredditTokenDay](),
+		"RedditSubredditTickerDay":           reflect.TypeFor[adanos.RedditSubredditTickerDay](),
 		"CryptoTokenSentiment":               reflect.TypeFor[adanos.CryptoTokenSentiment](),
 		"CryptoTopMention":                   reflect.TypeFor[adanos.CryptoTopMention](),
 		"CryptoTrendingToken":                reflect.TypeFor[adanos.CryptoTrendingToken](),

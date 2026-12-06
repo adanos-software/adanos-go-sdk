@@ -15,6 +15,11 @@ func (s *RedditService) Trending(ctx context.Context, o *TrendingOptions) ([]Tre
 	return execute[[]TrendingStock](s.client, ctx, http.MethodGet, "/reddit/stocks/v1/trending", q, nil)
 }
 
+// TrendingSubredditTickers returns one row per UTC day, subreddit and asset, oldest day first.
+func (s *RedditService) TrendingSubredditTickers(ctx context.Context, o *SubredditTrendingOptions) ([]RedditSubredditTickerDay, error) {
+	return execute[[]RedditSubredditTickerDay](s.client, ctx, http.MethodGet, "/reddit/stocks/v1/trending/subreddits/tickers", o.query(), nil)
+}
+
 // TrendingSectors calls the /reddit/stocks/v1 TrendingSectors endpoint.
 func (s *RedditService) TrendingSectors(ctx context.Context, o *TrendingGroupOptions) ([]TrendingSector, error) {
 	q := o.query()

@@ -100,6 +100,30 @@ func (o *TrendingGroupOptions) query() url.Values {
 	return q
 }
 
+// SubredditTrendingOptions selects the UTC dates, page and subreddit filter.
+type SubredditTrendingOptions struct {
+	From *string
+	To   *string
+	// Days is a legacy lookback parameter. Prefer From and To.
+	Days   *int
+	Limit  *int
+	Offset *int
+	// Subreddits is a comma-separated list of up to 25 names with optional r/ prefixes.
+	Subreddits *string
+}
+
+func (o *SubredditTrendingOptions) query() url.Values {
+	if o == nil {
+		return url.Values{}
+	}
+	group := TrendingGroupOptions{From: o.From, To: o.To, Days: o.Days, Limit: o.Limit, Offset: o.Offset}
+	q := group.query()
+	if o.Subreddits != nil {
+		q.Set("subreddits", *o.Subreddits)
+	}
+	return q
+}
+
 // NewsTrendingOptions selects the query parameters sent to the API. Nil fields are omitted.
 type NewsTrendingOptions struct {
 	From *string

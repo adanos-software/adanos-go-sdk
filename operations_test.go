@@ -11,6 +11,12 @@ func operationCases() []operationCase {
 		{name: "Reddit.Trending", method: "GET", template: "/reddit/stocks/v1/trending", path: "/reddit/stocks/v1/trending", fixture: `[{"ticker":"NU.V"}]`, field: "ticker", want: "NU.V", query: url.Values{"from": {"2026-10-01"}, "to": {"2026-10-13"}, "days": {"7"}, "limit": {"0"}, "offset": {"0"}, "type": {""}}, call: func(ctx context.Context, c *adanos.Client) (any, error) {
 			return c.Reddit().Trending(ctx, &adanos.TrendingOptions{From: new("2026-10-01"), To: new("2026-10-13"), Days: new(7), Limit: new(0), Offset: new(0), Type: new("")})
 		}},
+		{name: "Reddit.TrendingSubredditTickers", method: "GET", template: "/reddit/stocks/v1/trending/subreddits/tickers", path: "/reddit/stocks/v1/trending/subreddits/tickers", fixture: `[{"ticker":"AAPL","bullish_pct":null}]`, field: "ticker", want: "AAPL", query: url.Values{"from": {"2026-12-05"}, "to": {"2026-12-05"}, "limit": {"1"}, "offset": {"0"}, "subreddits": {"r/stocks,investing"}}, call: func(ctx context.Context, c *adanos.Client) (any, error) {
+			return c.Reddit().TrendingSubredditTickers(ctx, &adanos.SubredditTrendingOptions{From: new("2026-12-05"), To: new("2026-12-05"), Limit: new(1), Offset: new(0), Subreddits: new("r/stocks,investing")})
+		}},
+		{name: "Crypto.TrendingSubredditTokens", method: "GET", template: "/reddit/crypto/v1/trending/subreddits/tokens", path: "/reddit/crypto/v1/trending/subreddits/tokens", fixture: `[{"symbol":"BTC","bullish_pct":null}]`, field: "symbol", want: "BTC", query: url.Values{}, call: func(ctx context.Context, c *adanos.Client) (any, error) {
+			return c.Crypto().TrendingSubredditTokens(ctx, nil)
+		}},
 		{name: "Reddit.TrendingSectors", method: "GET", template: "/reddit/stocks/v1/trending/sectors", path: "/reddit/stocks/v1/trending/sectors", fixture: `[{"sector":"Technology"}]`, field: "sector", want: "Technology", query: url.Values{"from": {"2026-10-01"}, "to": {"2026-10-13"}, "days": {"7"}, "limit": {"0"}, "offset": {"0"}}, call: func(ctx context.Context, c *adanos.Client) (any, error) {
 			return c.Reddit().TrendingSectors(ctx, &adanos.TrendingGroupOptions{From: new("2026-10-01"), To: new("2026-10-13"), Days: new(7), Limit: new(0), Offset: new(0)})
 		}},
