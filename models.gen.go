@@ -1,4 +1,4 @@
-// Code generated from API 1.55.0, SHA-256 9cfd7f6f2984f8e70a11df43682fec3d6fb76d151609db49769f5f592fd8cf8d; DO NOT EDIT.
+// Code generated from API 1.57.0, SHA-256 52defb640f48ceb03a6558f2c31558358605fdd9625374e3e57e51e12de717e9; DO NOT EDIT.
 
 package adanos
 
@@ -110,9 +110,9 @@ type CryptoHealthResponse struct {
 	Scheduler *CryptoSchedulerStatus `json:"scheduler,omitempty"`
 	Service   *string                `json:"service,omitempty"`
 	Status    string                 `json:"status"`
-	// TokensTracked: Distinct symbols observed in the most recent scrape cycle; returns 0 when scrape telemetry is unavailable.
+	// TokensTracked: Distinct symbols observed in the most recent scrape cycle. Null when the counters cannot be read; see scheduler.note.
 	TokensTracked *int64 `json:"tokens_tracked,omitempty"`
-	// TotalMentions: Mentions observed in the most recent scrape cycle; returns 0 when scrape telemetry is unavailable.
+	// TotalMentions: Mentions observed in the most recent scrape cycle. Null when the counters cannot be read; see scheduler.note.
 	TotalMentions *int64  `json:"total_mentions,omitempty"`
 	Version       *string `json:"version,omitempty"`
 }
@@ -131,12 +131,15 @@ type CryptoMarketSentimentDriver struct {
 
 // CryptoMarketSentimentResponse: Service-level Reddit Crypto market sentiment across all tracked assets.
 type CryptoMarketSentimentResponse struct {
-	// ActiveTickers: Number of crypto symbols with activity in the selected period
+	// ActiveSymbols: Number of crypto symbols with activity in the selected period. Replaces the deprecated `active_tickers`, which carries the same value.
+	ActiveSymbols int64 `json:"active_symbols"`
+	// ActiveTickers: Deprecated alias of `active_symbols` (same value). Use `active_symbols`.
+	// Deprecated: Retained for API compatibility.
 	ActiveTickers int64 `json:"active_tickers"`
-	// BearishPct: Bearish mention percentage
-	BearishPct int64 `json:"bearish_pct"`
-	// BullishPct: Bullish mention percentage
-	BullishPct int64 `json:"bullish_pct"`
+	// BearishPct: Bearish mention percentage; null without a rated mention
+	BearishPct *int64 `json:"bearish_pct"`
+	// BullishPct: Bullish mention percentage; null without a rated mention
+	BullishPct *int64 `json:"bullish_pct"`
 	// BuzzScore: Service-wide Reddit Crypto heat score relative to the trailing 90-day baseline for the selected period
 	BuzzScore *float64 `json:"buzz_score"`
 	// Drivers: Top 5 tokens of the selected period by buzz_score. mentions and sentiment_score cover every day of the period.
@@ -152,7 +155,7 @@ type CryptoMarketSentimentResponse struct {
 	// PositiveCount: Deprecated. Prefer bullish_pct with mentions for public analysis; retained for v1 compatibility.
 	// Deprecated: Retained for API compatibility.
 	PositiveCount int64 `json:"positive_count"`
-	// SentimentScore: Service-wide average sentiment score across the selected period
+	// SentimentScore: Service-wide average sentiment score across the selected period; null without a rated mention
 	SentimentScore *float64 `json:"sentiment_score,omitempty"`
 	// SubredditCount: Distinct subreddits contributing in the selected period
 	SubredditCount int64 `json:"subreddit_count"`
@@ -280,6 +283,32 @@ type CryptoSubredditCount struct {
 	Subreddit string `json:"subreddit"`
 }
 
+// CryptoSubredditTokenDay: Mentions of one asset in one subreddit on one UTC day.
+type CryptoSubredditTokenDay struct {
+	// BearishPct: Percentage of bearish mentions; null without a rated mention
+	BearishPct *int64 `json:"bearish_pct"`
+	// BullishPct: Percentage of bullish mentions; null without a rated mention
+	BullishPct *int64 `json:"bullish_pct"`
+	// Date: UTC day, YYYY-MM-DD Format: date.
+	Date string `json:"date"`
+	// ExplicitMentions: Direct mentions that name the asset in the post or comment text
+	ExplicitMentions int64 `json:"explicit_mentions"`
+	// InheritedMentions: Inherited thread-context mentions: replies that name no asset themselves and whose direct parent names only this asset
+	InheritedMentions int64 `json:"inherited_mentions"`
+	// Mentions: Total attributed mentions: explicit direct mentions plus inherited thread-context mentions
+	Mentions int64 `json:"mentions"`
+	// SentimentScore: Average sentiment from -1.0 to +1.0; null when no mention has a score
+	SentimentScore *float64 `json:"sentiment_score,omitempty"`
+	// Subreddit: Lowercase subreddit name without `r/`
+	Subreddit string `json:"subreddit"`
+	// Symbol: Crypto token symbol
+	Symbol string `json:"symbol"`
+	// TotalUpvotes: Net sum of upvotes (Reddit score) across these mentions; negative when downvotes prevail
+	TotalUpvotes int64 `json:"total_upvotes"`
+	// UniquePosts: Distinct Reddit posts with these mentions
+	UniquePosts int64 `json:"unique_posts"`
+}
+
 // CryptoTokenSentiment: Detailed Reddit sentiment for a single crypto symbol.
 type CryptoTokenSentiment struct {
 	// BearishPct: Bearish mention percentage
@@ -344,18 +373,18 @@ type CryptoTopMention struct {
 
 // CryptoTrendingToken: Trending crypto token summary.
 type CryptoTrendingToken struct {
-	// BearishPct: Bearish mention percentage
-	BearishPct int64 `json:"bearish_pct"`
-	// BullishPct: Bullish mention percentage
-	BullishPct int64 `json:"bullish_pct"`
+	// BearishPct: Bearish mention percentage; null without a rated mention
+	BearishPct *int64 `json:"bearish_pct"`
+	// BullishPct: Bullish mention percentage; null without a rated mention
+	BullishPct *int64 `json:"bullish_pct"`
 	// BuzzScore: Buzz score (0-100)
 	BuzzScore float64 `json:"buzz_score"`
 	// Mentions: Attributed mention count, including inherited thread-context mentions
 	Mentions int64 `json:"mentions"`
 	// Name: Token name
 	Name *string `json:"name,omitempty"`
-	// SentimentScore: Average sentiment score
-	SentimentScore float64 `json:"sentiment_score"`
+	// SentimentScore: Average sentiment score; null without a rated mention
+	SentimentScore *float64 `json:"sentiment_score"`
 	// SubredditCount: Unique subreddit count
 	SubredditCount int64 `json:"subreddit_count"`
 	// Symbol: Token symbol
@@ -408,9 +437,9 @@ type HealthResponse struct {
 	Service *string `json:"service,omitempty"`
 	// Status: Current health status
 	Status string `json:"status"`
-	// TickersTracked: Distinct tickers observed in the most recent scrape cycle; returns 0 when scrape telemetry is unavailable.
+	// TickersTracked: Distinct tickers observed in the most recent scrape cycle. Null when the counters cannot be read; see scheduler.note.
 	TickersTracked *int64 `json:"tickers_tracked,omitempty"`
-	// TotalMentions: Mentions observed in the most recent scrape cycle; returns 0 when scrape telemetry is unavailable.
+	// TotalMentions: Mentions observed in the most recent scrape cycle. Null when the counters cannot be read; see scheduler.note.
 	TotalMentions *int64 `json:"total_mentions,omitempty"`
 	// Version: Service version
 	Version *string `json:"version,omitempty"`
@@ -424,7 +453,7 @@ type HistoricalLimitError struct {
 
 // HistoricalLimitErrorDetail: Structured error detail for historical data limit exceeded.
 type HistoricalLimitErrorDetail struct {
-	// AccountType: User's account type (free, hobby, professional, premium)
+	// AccountType: User's account type (free, plus, hobby, professional, premium)
 	AccountType string `json:"account_type"`
 	// EnforcedQuantity: Quantity checked against the account tier limit
 	EnforcedQuantity *string `json:"enforced_quantity,omitempty"`
@@ -508,7 +537,7 @@ type NewsCompareStockItem struct {
 	CompanyName *string `json:"company_name,omitempty"`
 	// Mentions: Total mentions in period
 	Mentions int64 `json:"mentions"`
-	// SentimentScore: Average sentiment (-1 to +1, null if no mentions)
+	// SentimentScore: Average sentiment (-1 to +1, null without an assessed mention)
 	SentimentScore *float64 `json:"sentiment_score,omitempty"`
 	// SourceCount: Number of distinct news sources with mentions in period
 	SourceCount int64 `json:"source_count"`
@@ -536,26 +565,26 @@ type NewsMarketSentimentDriver struct {
 type NewsMarketSentimentResponse struct {
 	// ActiveTickers: Number of tickers with news activity in the selected period
 	ActiveTickers int64 `json:"active_tickers"`
-	// BearishPct: Bearish news mention percentage
-	BearishPct int64 `json:"bearish_pct"`
-	// BullishPct: Bullish news mention percentage
-	BullishPct int64 `json:"bullish_pct"`
+	// BearishPct: Bearish news mention percentage; null without a rated mention
+	BearishPct *int64 `json:"bearish_pct"`
+	// BullishPct: Bullish news mention percentage; null without a rated mention
+	BullishPct *int64 `json:"bullish_pct"`
 	// BuzzScore: Service-wide News heat score relative to the service's trailing 90-day baseline. Around 50 = normal coverage heat, higher values = hotter-than-usual coverage.
 	BuzzScore *float64 `json:"buzz_score"`
 	// Drivers: Top 5 stocks of the selected period by buzz_score. mentions and sentiment_score cover every day of the period.
 	Drivers []NewsMarketSentimentDriver `json:"drivers,omitempty"`
 	// Mentions: News mentions across the selected period
 	Mentions int64 `json:"mentions"`
-	// NegativeCount: Deprecated. Prefer bearish_pct with mentions for public analysis; retained for v1 compatibility.
+	// NegativeCount: Deprecated. Prefer bearish_pct for public analysis; it is a share of assessed mentions, not of mentions. Retained for v1 compatibility.
 	// Deprecated: Retained for API compatibility.
 	NegativeCount int64 `json:"negative_count"`
-	// NeutralCount: Deprecated. Prefer bullish_pct, bearish_pct and mentions for public analysis; retained for v1 compatibility.
+	// NeutralCount: Deprecated. Prefer bullish_pct and bearish_pct for public analysis; they are shares of assessed mentions, not of mentions. Retained for v1 compatibility.
 	// Deprecated: Retained for API compatibility.
 	NeutralCount int64 `json:"neutral_count"`
-	// PositiveCount: Deprecated. Prefer bullish_pct with mentions for public analysis; retained for v1 compatibility.
+	// PositiveCount: Deprecated. Prefer bullish_pct for public analysis; it is a share of assessed mentions, not of mentions. Retained for v1 compatibility.
 	// Deprecated: Retained for API compatibility.
 	PositiveCount int64 `json:"positive_count"`
-	// SentimentScore: Service-wide average news sentiment score
+	// SentimentScore: Service-wide average news sentiment score; null without a rated mention
 	SentimentScore *float64 `json:"sentiment_score,omitempty"`
 	// SourceCount: Exact distinct news-source breadth across the selected UTC period
 	SourceCount int64 `json:"source_count"`
@@ -575,9 +604,9 @@ type NewsRawMentionItem struct {
 	Author *string `json:"author,omitempty"`
 	// CreatedUTC: ISO timestamp of creation when available
 	CreatedUTC *string `json:"created_utc,omitempty"`
-	// SentimentLabel: Sentiment label (positive/negative/neutral)
+	// SentimentLabel: Sentiment label (positive/negative/neutral); null for a mention that is not assessed
 	SentimentLabel *string `json:"sentiment_label,omitempty"`
-	// SentimentScore: Sentiment score (-1 to +1)
+	// SentimentScore: Sentiment score (-1 to +1); null for a mention without target evidence, which is not assessed
 	SentimentScore *float64 `json:"sentiment_score,omitempty"`
 	// Source: Source publication identifier
 	Source string `json:"source"`
@@ -693,15 +722,15 @@ type NewsStockSentiment struct {
 	Found bool `json:"found"`
 	// Mentions: Total mentions in the selected period
 	Mentions *int64 `json:"mentions,omitempty"`
-	// NegativeCount: Deprecated. Prefer bearish_pct with mentions for public analysis; retained for v1 compatibility.
+	// NegativeCount: Deprecated. Prefer bearish_pct for public analysis; it is a share of assessed mentions, not of mentions. Retained for v1 compatibility.
 	// Deprecated: Retained for API compatibility.
 	NegativeCount *int64 `json:"negative_count,omitempty"`
-	// NeutralCount: Deprecated. Prefer bullish_pct, bearish_pct and mentions for public analysis; retained for v1 compatibility.
+	// NeutralCount: Deprecated. Prefer bullish_pct and bearish_pct for public analysis; they are shares of assessed mentions, not of mentions. Retained for v1 compatibility.
 	// Deprecated: Retained for API compatibility.
 	NeutralCount *int64 `json:"neutral_count,omitempty"`
 	// PeriodDays: Analysis period in days
 	PeriodDays *int64 `json:"period_days,omitempty"`
-	// PositiveCount: Deprecated. Prefer bullish_pct with mentions for public analysis; retained for v1 compatibility.
+	// PositiveCount: Deprecated. Prefer bullish_pct for public analysis; it is a share of assessed mentions, not of mentions. Retained for v1 compatibility.
 	// Deprecated: Retained for API compatibility.
 	PositiveCount *int64 `json:"positive_count,omitempty"`
 	// SentimentScore: Average sentiment score (-1 bearish to +1 bullish)
@@ -722,10 +751,10 @@ type NewsStockSentiment struct {
 type NewsTopMention struct {
 	// CreatedUTC: ISO timestamp of creation
 	CreatedUTC string `json:"created_utc"`
-	// SentimentLabel: Sentiment label (positive/negative/neutral)
-	SentimentLabel string `json:"sentiment_label"`
-	// SentimentScore: Sentiment score (-1 to +1)
-	SentimentScore float64 `json:"sentiment_score"`
+	// SentimentLabel: Sentiment label (positive/negative/neutral); null when the article names the company without assessing it
+	SentimentLabel *string `json:"sentiment_label"`
+	// SentimentScore: Sentiment score (-1 to +1); null when the article names the company without assessing it
+	SentimentScore *float64 `json:"sentiment_score"`
 	// Source: Source publication identifier
 	Source string `json:"source"`
 	// TextSnippet: Excerpt from the mention
@@ -734,18 +763,18 @@ type NewsTopMention struct {
 
 // NewsTrendingCountry: Trending country with aggregated buzz metrics from news.
 type NewsTrendingCountry struct {
-	// BearishPct: Percentage of bearish mentions
-	BearishPct int64 `json:"bearish_pct"`
-	// BullishPct: Percentage of bullish mentions
-	BullishPct int64 `json:"bullish_pct"`
+	// BearishPct: Percentage of bearish mentions; null without a rated mention
+	BearishPct *int64 `json:"bearish_pct"`
+	// BullishPct: Percentage of bullish mentions; null without a rated mention
+	BullishPct *int64 `json:"bullish_pct"`
 	// BuzzScore: Aggregated Buzz Score (0-100)
 	BuzzScore float64 `json:"buzz_score"`
 	// Country: Country name
 	Country string `json:"country"`
 	// Mentions: Total mentions
 	Mentions int64 `json:"mentions"`
-	// SentimentScore: Weighted average sentiment (-1 bearish to +1 bullish)
-	SentimentScore float64 `json:"sentiment_score"`
+	// SentimentScore: Weighted average sentiment (-1 bearish to +1 bullish); null without a rated mention
+	SentimentScore *float64 `json:"sentiment_score"`
 	// SourceCount: Number of distinct news sources with mentions
 	SourceCount int64 `json:"source_count"`
 	// TopTickers: Top 5 tickers by mentions
@@ -760,18 +789,18 @@ type NewsTrendingCountry struct {
 
 // NewsTrendingSector: Trending sector with aggregated buzz metrics from news.
 type NewsTrendingSector struct {
-	// BearishPct: Percentage of bearish mentions
-	BearishPct int64 `json:"bearish_pct"`
-	// BullishPct: Percentage of bullish mentions
-	BullishPct int64 `json:"bullish_pct"`
+	// BearishPct: Percentage of bearish mentions; null without a rated mention
+	BearishPct *int64 `json:"bearish_pct"`
+	// BullishPct: Percentage of bullish mentions; null without a rated mention
+	BullishPct *int64 `json:"bullish_pct"`
 	// BuzzScore: Aggregated Buzz Score (0-100)
 	BuzzScore float64 `json:"buzz_score"`
 	// Mentions: Total mentions
 	Mentions int64 `json:"mentions"`
 	// Sector: Industry sector name
 	Sector string `json:"sector"`
-	// SentimentScore: Weighted average sentiment (-1 bearish to +1 bullish)
-	SentimentScore float64 `json:"sentiment_score"`
+	// SentimentScore: Weighted average sentiment (-1 bearish to +1 bullish); null without a rated mention
+	SentimentScore *float64 `json:"sentiment_score"`
 	// SourceCount: Number of distinct news sources with mentions
 	SourceCount int64 `json:"source_count"`
 	// TopTickers: Top 5 tickers by mentions
@@ -786,18 +815,18 @@ type NewsTrendingSector struct {
 
 // NewsTrendingStock: Trending stock with buzz metrics from news sources.
 type NewsTrendingStock struct {
-	// BearishPct: Percentage of bearish mentions
-	BearishPct int64 `json:"bearish_pct"`
-	// BullishPct: Percentage of bullish mentions
-	BullishPct int64 `json:"bullish_pct"`
+	// BearishPct: Percentage of bearish mentions; null without a rated mention
+	BearishPct *int64 `json:"bearish_pct"`
+	// BullishPct: Percentage of bullish mentions; null without a rated mention
+	BullishPct *int64 `json:"bullish_pct"`
 	// BuzzScore: Buzz Score (0-100). Asymptotic scaling above 50.
 	BuzzScore float64 `json:"buzz_score"`
 	// CompanyName: Company or fund name from resolved instrument metadata or the Legacy reference (null if unavailable)
 	CompanyName *string `json:"company_name,omitempty"`
 	// Mentions: Total number of mentions
 	Mentions int64 `json:"mentions"`
-	// SentimentScore: Average sentiment score (-1 bearish to +1 bullish)
-	SentimentScore float64 `json:"sentiment_score"`
+	// SentimentScore: Average sentiment score (-1 bearish to +1 bullish); null without a rated mention
+	SentimentScore *float64 `json:"sentiment_score"`
 	// SourceCount: Number of distinct news sources with mentions
 	SourceCount int64 `json:"source_count"`
 	// Ticker: Stock ticker symbol
@@ -872,10 +901,10 @@ type PolymarketHealthResponse struct {
 	Service string `json:"service"`
 	// Status: Current health status
 	Status string `json:"status"`
-	// TickersTracked: Distinct tickers observed in the most recent scrape cycle; returns 0 when scrape telemetry is unavailable.
-	TickersTracked int64 `json:"tickers_tracked"`
-	// TotalMentions: Mentions observed in the most recent scrape cycle; returns 0 when scrape telemetry is unavailable.
-	TotalMentions int64 `json:"total_mentions"`
+	// TickersTracked: Distinct tickers observed in the most recent scrape cycle. Null when the counters cannot be read; see scheduler.note.
+	TickersTracked *int64 `json:"tickers_tracked,omitempty"`
+	// TotalMentions: Mentions observed in the most recent scrape cycle. Null when the counters cannot be read; see scheduler.note.
+	TotalMentions *int64 `json:"total_mentions,omitempty"`
 	// Version: API version
 	Version string `json:"version"`
 }
@@ -1039,7 +1068,7 @@ type PolymarketSearchResultItem struct {
 	Aliases []string `json:"aliases,omitempty"`
 	// Country: Issuer country, else the primary listing's country
 	Country *string `json:"country,omitempty"`
-	// Exchange: Exchange of the key's primary listing
+	// Exchange: Exchange of the key's primary listing; Unknown when the Graph holds none
 	Exchange *string `json:"exchange,omitempty"`
 	// Name: Instrument Graph company name; the product name for an ETF
 	Name string `json:"name"`
@@ -1049,7 +1078,7 @@ type PolymarketSearchResultItem struct {
 	Summary PolymarketSearchSummary `json:"summary"`
 	// Ticker: Instrument Graph key: the company key for a stock (AAPL, BNY), the product key for an ETF (EWG); the key every Polymarket endpoint accepts
 	Ticker string `json:"ticker"`
-	// Type: Instrument Graph asset type: Stock or ETF
+	// Type: Instrument Graph asset type: Stock or ETF; Stock when the Graph holds none
 	Type *string `json:"type,omitempty"`
 }
 
@@ -1317,10 +1346,10 @@ type RedditMarketSentimentDriver struct {
 type RedditMarketSentimentResponse struct {
 	// ActiveTickers: Number of tickers with qualifying attributed Reddit activity in the selected period
 	ActiveTickers int64 `json:"active_tickers"`
-	// BearishPct: Bearish mention percentage
-	BearishPct int64 `json:"bearish_pct"`
-	// BullishPct: Bullish mention percentage
-	BullishPct int64 `json:"bullish_pct"`
+	// BearishPct: Bearish mention percentage; null without a rated mention
+	BearishPct *int64 `json:"bearish_pct"`
+	// BullishPct: Bullish mention percentage; null without a rated mention
+	BullishPct *int64 `json:"bullish_pct"`
 	// BuzzScore: Service-wide Reddit heat score relative to the service's trailing 90-day baseline. Around 50 = normal activity, higher values = hotter-than-usual service activity.
 	BuzzScore *float64 `json:"buzz_score"`
 	// Drivers: Top 5 stocks of the selected period by buzz_score. mentions and sentiment_score cover every day of the period.
@@ -1336,7 +1365,7 @@ type RedditMarketSentimentResponse struct {
 	// PositiveCount: Deprecated. Prefer bullish_pct with mentions for public analysis; retained for v1 compatibility.
 	// Deprecated: Retained for API compatibility.
 	PositiveCount int64 `json:"positive_count"`
-	// SentimentScore: Service-wide average sentiment score across all qualifying mentions in the selected period
+	// SentimentScore: Service-wide average sentiment score across all qualifying mentions in the selected period; null without a rated mention
 	SentimentScore *float64 `json:"sentiment_score,omitempty"`
 	// SubredditCount: Distinct subreddits contributing in the selected period
 	SubredditCount int64 `json:"subreddit_count"`
@@ -1398,6 +1427,32 @@ type RedditStatsResponse struct {
 	UniqueTickers int64 `json:"unique_tickers"`
 	// UniqueTickersToday: Unique tickers (detected using case-sensitive, uppercase-only patterns) including posts, comments and inherited thread-context mentions
 	UniqueTickersToday *int64 `json:"unique_tickers_today,omitempty"`
+}
+
+// RedditSubredditTickerDay: Mentions of one asset in one subreddit on one UTC day.
+type RedditSubredditTickerDay struct {
+	// BearishPct: Percentage of bearish mentions; null without a rated mention
+	BearishPct *int64 `json:"bearish_pct"`
+	// BullishPct: Percentage of bullish mentions; null without a rated mention
+	BullishPct *int64 `json:"bullish_pct"`
+	// Date: UTC day, YYYY-MM-DD Format: date.
+	Date string `json:"date"`
+	// ExplicitMentions: Direct mentions that name the asset in the post or comment text
+	ExplicitMentions int64 `json:"explicit_mentions"`
+	// InheritedMentions: Inherited thread-context mentions: replies that name no asset themselves and whose direct parent names only this asset
+	InheritedMentions int64 `json:"inherited_mentions"`
+	// Mentions: Total attributed mentions: explicit direct mentions plus inherited thread-context mentions
+	Mentions int64 `json:"mentions"`
+	// SentimentScore: Average sentiment from -1.0 to +1.0; null when no mention has a score
+	SentimentScore *float64 `json:"sentiment_score,omitempty"`
+	// Subreddit: Lowercase subreddit name without `r/`
+	Subreddit string `json:"subreddit"`
+	// Ticker: Stock ticker symbol
+	Ticker string `json:"ticker"`
+	// TotalUpvotes: Net sum of upvotes (Reddit score) across these mentions; negative when downvotes prevail
+	TotalUpvotes int64 `json:"total_upvotes"`
+	// UniquePosts: Distinct Reddit posts with these mentions
+	UniquePosts int64 `json:"unique_posts"`
 }
 
 // RootHealthResponse: Root API health status aggregated across platforms.
@@ -1635,18 +1690,18 @@ type TopMention struct {
 
 // TrendingCountry: Trending country with aggregated buzz metrics from Reddit.
 type TrendingCountry struct {
-	// BearishPct: Percentage of sentiment-labeled mentions that are bearish
-	BearishPct int64 `json:"bearish_pct"`
-	// BullishPct: Percentage of sentiment-labeled mentions that are bullish
-	BullishPct int64 `json:"bullish_pct"`
+	// BearishPct: Percentage of sentiment-labeled mentions that are bearish; null without a rated mention
+	BearishPct *int64 `json:"bearish_pct"`
+	// BullishPct: Percentage of sentiment-labeled mentions that are bullish; null without a rated mention
+	BullishPct *int64 `json:"bullish_pct"`
 	// BuzzScore: Aggregated Buzz Score (0-100)
 	BuzzScore float64 `json:"buzz_score"`
 	// Country: Country name
 	Country string `json:"country"`
 	// Mentions: Total attributed mentions, including inherited thread-context mentions
 	Mentions int64 `json:"mentions"`
-	// SentimentScore: Weighted average sentiment (-1 bearish to +1 bullish)
-	SentimentScore float64 `json:"sentiment_score"`
+	// SentimentScore: Weighted average sentiment (-1 bearish to +1 bullish); null without a rated mention
+	SentimentScore *float64 `json:"sentiment_score"`
 	// SubredditCount: Number of subreddits with mentions
 	SubredditCount int64 `json:"subreddit_count"`
 	// TopTickers: Top 5 tickers by mentions
@@ -1663,18 +1718,18 @@ type TrendingCountry struct {
 
 // TrendingSector: Trending sector with aggregated buzz metrics from Reddit.
 type TrendingSector struct {
-	// BearishPct: Percentage of sentiment-labeled mentions that are bearish
-	BearishPct int64 `json:"bearish_pct"`
-	// BullishPct: Percentage of sentiment-labeled mentions that are bullish
-	BullishPct int64 `json:"bullish_pct"`
+	// BearishPct: Percentage of sentiment-labeled mentions that are bearish; null without a rated mention
+	BearishPct *int64 `json:"bearish_pct"`
+	// BullishPct: Percentage of sentiment-labeled mentions that are bullish; null without a rated mention
+	BullishPct *int64 `json:"bullish_pct"`
 	// BuzzScore: Aggregated Buzz Score (0-100)
 	BuzzScore float64 `json:"buzz_score"`
 	// Mentions: Total attributed mentions, including inherited thread-context mentions
 	Mentions int64 `json:"mentions"`
 	// Sector: Industry sector name
 	Sector string `json:"sector"`
-	// SentimentScore: Weighted average sentiment (-1 bearish to +1 bullish)
-	SentimentScore float64 `json:"sentiment_score"`
+	// SentimentScore: Weighted average sentiment (-1 bearish to +1 bullish); null without a rated mention
+	SentimentScore *float64 `json:"sentiment_score"`
 	// SubredditCount: Number of subreddits with mentions
 	SubredditCount int64 `json:"subreddit_count"`
 	// TopTickers: Top 5 tickers by mentions
@@ -1691,18 +1746,18 @@ type TrendingSector struct {
 
 // TrendingStock: Trending stock with buzz metrics from Reddit.
 type TrendingStock struct {
-	// BearishPct: Percentage of bearish mentions
-	BearishPct int64 `json:"bearish_pct"`
-	// BullishPct: Percentage of bullish mentions
-	BullishPct int64 `json:"bullish_pct"`
+	// BearishPct: Percentage of bearish mentions; null without a rated mention
+	BearishPct *int64 `json:"bearish_pct"`
+	// BullishPct: Percentage of bullish mentions; null without a rated mention
+	BullishPct *int64 `json:"bullish_pct"`
 	// BuzzScore: Buzz Score (0-100). Asymptotic scaling above 50.
 	BuzzScore float64 `json:"buzz_score"`
 	// CompanyName: Company name (null if unknown)
 	CompanyName *string `json:"company_name,omitempty"`
 	// Mentions: Total attributed mentions, including inherited thread-context mentions
 	Mentions int64 `json:"mentions"`
-	// SentimentScore: Average sentiment score (-1 bearish to +1 bullish)
-	SentimentScore float64 `json:"sentiment_score"`
+	// SentimentScore: Average sentiment score (-1 bearish to +1 bullish); null without a rated mention
+	SentimentScore *float64 `json:"sentiment_score"`
 	// SubredditCount: Number of subreddits with mentions
 	SubredditCount int64 `json:"subreddit_count"`
 	// Ticker: Stock ticker symbol
@@ -1771,6 +1826,8 @@ type XCompareStockItem struct {
 	Trend *string `json:"trend,omitempty"`
 	// TrendHistory: Daily buzz history (oldest to newest). Length follows the resolved period, with a minimum of 7 values when data exists. Closed historical windows end at `to`. Empty when no qualifying data exists.
 	TrendHistory []float64 `json:"trend_history,omitempty"`
+	// UniqueAuthors: Exact number of distinct authors of the ticker's mentions across the selected UTC period
+	UniqueAuthors *int64 `json:"unique_authors,omitempty"`
 	// UniqueTweets: Number of unique tweets mentioning this ticker (distinct tweet_id)
 	UniqueTweets int64 `json:"unique_tweets"`
 }
@@ -1801,10 +1858,10 @@ type XHealthResponse struct {
 	Service string `json:"service"`
 	// Status: Current health status (healthy/unhealthy)
 	Status string `json:"status"`
-	// TickersTracked: Distinct tickers observed in the most recent scrape cycle; returns 0 when scrape telemetry is unavailable.
-	TickersTracked int64 `json:"tickers_tracked"`
-	// TotalMentions: Mentions observed in the most recent scrape cycle; returns 0 when scrape telemetry is unavailable.
-	TotalMentions int64 `json:"total_mentions"`
+	// TickersTracked: Distinct tickers observed in the most recent scrape cycle. Null when the counters cannot be read; see scheduler.note.
+	TickersTracked *int64 `json:"tickers_tracked,omitempty"`
+	// TotalMentions: Mentions observed in the most recent scrape cycle. Null when the counters cannot be read; see scheduler.note.
+	TotalMentions *int64 `json:"total_mentions,omitempty"`
 	// Version: Current API version
 	Version string `json:"version"`
 }
@@ -1825,10 +1882,10 @@ type XMarketSentimentDriver struct {
 type XMarketSentimentResponse struct {
 	// ActiveTickers: Number of tickers with X activity in the selected period
 	ActiveTickers int64 `json:"active_tickers"`
-	// BearishPct: Bearish tweet percentage
-	BearishPct int64 `json:"bearish_pct"`
-	// BullishPct: Bullish tweet percentage
-	BullishPct int64 `json:"bullish_pct"`
+	// BearishPct: Bearish tweet percentage; null when there are no mentions
+	BearishPct *int64 `json:"bearish_pct"`
+	// BullishPct: Bullish tweet percentage; null when there are no mentions
+	BullishPct *int64 `json:"bullish_pct"`
 	// BuzzScore: Service-wide X/Twitter heat score relative to the service's trailing 90-day baseline. Around 50 = normal activity, higher values = hotter-than-usual X activity.
 	BuzzScore *float64 `json:"buzz_score"`
 	// Drivers: Top 5 stocks of the selected period by buzz_score. mentions and sentiment_score cover every day of the period.
@@ -2010,6 +2067,8 @@ type XStockDetailResponse struct {
 	TotalUpvotes *int64 `json:"total_upvotes,omitempty"`
 	// Trend: Activity momentum over the current 3 UTC days vs previous 3 UTC days using mentions, likes and author breadth; not price movement. For `from`/`to`, anchors at `to` (or now when `to` is today).
 	Trend *string `json:"trend,omitempty"`
+	// UniqueAuthors: Exact number of distinct authors of the ticker's mentions across the selected UTC period
+	UniqueAuthors *int64 `json:"unique_authors,omitempty"`
 	// UniqueTweets: Number of unique tweets (distinct tweet_id)
 	UniqueTweets *int64 `json:"unique_tweets,omitempty"`
 }
@@ -2127,6 +2186,8 @@ type XTrendingStock struct {
 	Trend string `json:"trend"`
 	// TrendHistory: Daily buzz scores (oldest→newest). Length follows the resolved period, with a minimum of 7 values. For live windows, the final value is the current live buzz_score; closed historical windows end at `to`.
 	TrendHistory []float64 `json:"trend_history,omitempty"`
+	// UniqueAuthors: Exact number of distinct authors of the ticker's mentions across the selected UTC period
+	UniqueAuthors *int64 `json:"unique_authors,omitempty"`
 	// UniqueTweets: Number of unique tweets mentioning this ticker (distinct tweet_id)
 	UniqueTweets *int64 `json:"unique_tweets,omitempty"`
 }

@@ -15,6 +15,11 @@ func (s *CryptoService) Trending(ctx context.Context, o *TrendingGroupOptions) (
 	return execute[[]CryptoTrendingToken](s.client, ctx, http.MethodGet, "/reddit/crypto/v1/trending", q, nil)
 }
 
+// TrendingSubredditTokens returns one row per UTC day, subreddit and asset, oldest day first.
+func (s *CryptoService) TrendingSubredditTokens(ctx context.Context, o *SubredditTrendingOptions) ([]CryptoSubredditTokenDay, error) {
+	return execute[[]CryptoSubredditTokenDay](s.client, ctx, http.MethodGet, "/reddit/crypto/v1/trending/subreddits/tokens", o.query(), nil)
+}
+
 // Token calls the /reddit/crypto/v1 Token endpoint.
 func (s *CryptoService) Token(ctx context.Context, symbol string, o *PeriodOptions) (*CryptoTokenSentiment, error) {
 	q := o.query()

@@ -13,7 +13,7 @@
       "name": "MIT (OpenAPI document only)",
       "url": "https://opensource.org/licenses/MIT"
     },
-    "version": "1.55.0"
+    "version": "1.57.0"
   },
   "servers": [
     {
@@ -101,6 +101,7 @@
             "required": false,
             "schema": {
               "type": "integer",
+              "maximum": 2147483647,
               "minimum": 0,
               "description": "Number of items to skip for pagination",
               "examples": [
@@ -196,7 +197,7 @@
                 "schema": {
                   "type": "string"
                 },
-                "example": "X-API-Key, Authorization, Accept-Encoding"
+                "example": "X-API-Key, Authorization, X-Adanos-App-Account-Id, Accept-Encoding"
               },
               "X-RateLimit-Limit-Monthly": {
                 "description": "Monthly request quota for the authenticated account.",
@@ -255,6 +256,7 @@
                   "type": "string",
                   "enum": [
                     "free",
+                    "plus",
                     "hobby",
                     "professional",
                     "premium"
@@ -425,16 +427,6 @@
                 }
               }
             }
-          },
-          "404": {
-            "description": "No trending stocks found",
-            "content": {
-              "application/json": {
-                "example": {
-                  "detail": "No trending stocks found."
-                }
-              }
-            }
           }
         },
         "x-codeSamples": [
@@ -531,6 +523,7 @@
             "required": false,
             "schema": {
               "type": "integer",
+              "maximum": 2147483647,
               "minimum": 0,
               "description": "Number of items to skip for pagination",
               "examples": [
@@ -606,7 +599,7 @@
                 "schema": {
                   "type": "string"
                 },
-                "example": "X-API-Key, Authorization, Accept-Encoding"
+                "example": "X-API-Key, Authorization, X-Adanos-App-Account-Id, Accept-Encoding"
               },
               "X-RateLimit-Limit-Monthly": {
                 "description": "Monthly request quota for the authenticated account.",
@@ -665,6 +658,7 @@
                   "type": "string",
                   "enum": [
                     "free",
+                    "plus",
                     "hobby",
                     "professional",
                     "premium"
@@ -835,16 +829,6 @@
                 }
               }
             }
-          },
-          "404": {
-            "description": "No trending sectors found",
-            "content": {
-              "application/json": {
-                "example": {
-                  "detail": "No trending sectors found."
-                }
-              }
-            }
           }
         },
         "x-codeSamples": [
@@ -941,6 +925,7 @@
             "required": false,
             "schema": {
               "type": "integer",
+              "maximum": 2147483647,
               "minimum": 0,
               "description": "Number of items to skip for pagination",
               "examples": [
@@ -1016,7 +1001,7 @@
                 "schema": {
                   "type": "string"
                 },
-                "example": "X-API-Key, Authorization, Accept-Encoding"
+                "example": "X-API-Key, Authorization, X-Adanos-App-Account-Id, Accept-Encoding"
               },
               "X-RateLimit-Limit-Monthly": {
                 "description": "Monthly request quota for the authenticated account.",
@@ -1075,6 +1060,7 @@
                   "type": "string",
                   "enum": [
                     "free",
+                    "plus",
                     "hobby",
                     "professional",
                     "premium"
@@ -1245,16 +1231,6 @@
                 }
               }
             }
-          },
-          "404": {
-            "description": "No trending countries found",
-            "content": {
-              "application/json": {
-                "example": {
-                  "detail": "No trending countries found."
-                }
-              }
-            }
           }
         },
         "x-codeSamples": [
@@ -1272,6 +1248,416 @@
             "lang": "python",
             "label": "Python",
             "source": "import os\n\nimport requests\n\nresponse = requests.get(\n    \"https://api.adanos.com/reddit/stocks/v1/trending/countries?from=2026-05-01&to=2026-05-07&limit=5\",\n    headers={\n        \"X-API-Key\": os.environ[\"ADANOS_API_KEY\"],\n    },\n    timeout=30,\n)\nresponse.raise_for_status()\nprint(response.json())"
+          }
+        ]
+      }
+    },
+    "/reddit/stocks/v1/trending/subreddits/tickers": {
+      "get": {
+        "tags": [
+          "Reddit Stocks"
+        ],
+        "summary": "Tickers per subreddit",
+        "description": "Returns daily Reddit mention counts per subreddit and ticker in the selected period, one row per UTC day, subreddit and ticker.\n\n**Includes:**\n- `date`, `subreddit`, `ticker`: UTC day, lowercase subreddit name and ticker\n- `mentions`: attributed mentions, including inherited thread-context mentions\n- `explicit_mentions`, `inherited_mentions`: split of `mentions` into direct ticker mentions and inherited thread-context mentions\n- `unique_posts`, `total_upvotes`: distinct posts and net upvotes of these mentions\n- `sentiment_score`, `bullish_pct`, `bearish_pct`: directional sentiment signals\n\n**Notes:**\n- Lists every ticker with at least one mention; on a closed UTC day, a missing row means zero mentions\n- `subreddits` filters by comma-separated names, case-insensitive, with optional `r/` prefix, up to 25 names\n- Rows are ordered by `date`, `subreddit` and `ticker` and support `offset` + `limit` pagination\n- Today's rows update about every 10 minutes; a corrected past day returns a new `ETag`\n- History starts on a configured UTC day; a period that starts earlier returns `422` naming that day\n- empty result sets return `200` with `[]`",
+        "operationId": "getTrendingSubredditTickers",
+        "security": [
+          {
+            "ApiKeyAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Start date in YYYY-MM-DD. Inclusive UTC date.",
+              "title": "From"
+            },
+            "description": "Start date in YYYY-MM-DD. Inclusive UTC date."
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "End date in YYYY-MM-DD. Inclusive UTC date. Omit to use the current UTC date.",
+              "title": "To"
+            },
+            "description": "End date in YYYY-MM-DD. Inclusive UTC date. Omit to use the current UTC date."
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "description": "Maximum number of rows",
+              "examples": [
+                100
+              ],
+              "default": 100,
+              "title": "Limit"
+            },
+            "description": "Maximum number of rows"
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 2147483647,
+              "minimum": 0,
+              "description": "Number of rows to skip for pagination",
+              "examples": [
+                0
+              ],
+              "default": 0,
+              "title": "Offset"
+            },
+            "description": "Number of rows to skip for pagination"
+          },
+          {
+            "name": "subreddits",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Comma-separated subreddit names, case-insensitive, an optional leading `r/` is ignored. At most 25 names of 2 to 21 letters, digits or underscores. Omit for all subreddits.",
+              "examples": [
+                "wallstreetbets,stocks"
+              ],
+              "title": "Subreddits"
+            },
+            "description": "Comma-separated subreddit names, case-insensitive, an optional leading `r/` is ignored. At most 25 names of 2 to 21 letters, digits or underscores. Omit for all subreddits."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RedditSubredditTickerDay"
+                  },
+                  "title": "Response Gettrendingsubreddittickers"
+                }
+              }
+            },
+            "headers": {
+              "ETag": {
+                "description": "Strong validator of this response body.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "X-Request-ID": {
+                "description": "Request correlation identifier returned by the API and included in structured application logs.",
+                "schema": {
+                  "type": "string"
+                },
+                "example": "adnos.req-20260423.abc12345"
+              },
+              "Cache-Control": {
+                "description": "HTTP cache policy returned by the API.",
+                "schema": {
+                  "type": "string"
+                },
+                "example": "private, max-age=60"
+              },
+              "Vary": {
+                "description": "Headers that private client caches must include in their cache key.",
+                "schema": {
+                  "type": "string"
+                },
+                "example": "X-API-Key, Authorization, X-Adanos-App-Account-Id, Accept-Encoding"
+              },
+              "X-RateLimit-Limit-Monthly": {
+                "description": "Monthly request quota for the authenticated account.",
+                "schema": {
+                  "type": "string"
+                },
+                "example": "250"
+              },
+              "X-RateLimit-Remaining-Monthly": {
+                "description": "Remaining monthly requests for the authenticated account.",
+                "schema": {
+                  "type": "string"
+                },
+                "example": "247"
+              },
+              "X-RateLimit-Used-Monthly": {
+                "description": "Requests already consumed in the account's current monthly quota window.",
+                "schema": {
+                  "type": "string"
+                },
+                "example": "3"
+              },
+              "X-RateLimit-Reset-Monthly": {
+                "description": "ISO 8601 timestamp when the current monthly quota window resets.",
+                "schema": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "example": "2026-07-29T14:03:00Z"
+              },
+              "X-RateLimit-Limit-Burst": {
+                "description": "Per-minute burst request quota for the authenticated account.",
+                "schema": {
+                  "type": "string"
+                },
+                "example": "100"
+              },
+              "X-RateLimit-Remaining-Burst": {
+                "description": "Remaining requests in the current per-minute burst window.",
+                "schema": {
+                  "type": "string"
+                },
+                "example": "99"
+              },
+              "X-RateLimit-Reset-Burst": {
+                "description": "ISO 8601 timestamp when the current burst rate-limit window resets.",
+                "schema": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "example": "2026-04-28T14:30:00Z"
+              },
+              "X-Account-Type": {
+                "description": "Account tier resolved from the API key.",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "free",
+                    "plus",
+                    "hobby",
+                    "professional",
+                    "premium"
+                  ]
+                },
+                "example": "free"
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication failed",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "missing": {
+                    "summary": "Missing API key",
+                    "value": {
+                      "detail": "Missing API key. Include 'X-API-Key' header."
+                    }
+                  },
+                  "invalid": {
+                    "summary": "Invalid API key",
+                    "value": {
+                      "detail": "Invalid API key."
+                    }
+                  },
+                  "revoked": {
+                    "summary": "Revoked API key",
+                    "value": {
+                      "detail": "API key has been revoked."
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Historical data limit exceeded",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": {
+                    "error": "Historical data limit exceeded",
+                    "message": "Your free account is limited to 30 days of historical lookback. Upgrade to Hobby for up to 90 days or Professional for up to 365 days: https://adanos.com/pricing",
+                    "requested_days": 60,
+                    "enforced_quantity": "lookback_days",
+                    "max_days": 30,
+                    "account_type": "free"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/HistoricalLimitError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "burst": {
+                    "summary": "Fleet burst limit exceeded",
+                    "value": {
+                      "detail": {
+                        "error": "Burst rate limit exceeded",
+                        "message": "Too many requests. Limit is 100 requests per minute.",
+                        "limit": 100,
+                        "used": 100,
+                        "account_type": "free"
+                      }
+                    }
+                  },
+                  "local": {
+                    "summary": "Local backup limiter exceeded",
+                    "value": {
+                      "detail": {
+                        "error": "Rate limit exceeded",
+                        "message": "Rate limit exceeded: 100 per 1 minute",
+                        "limit": 100,
+                        "account_type": "free"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/RateLimitError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid period or query parameters",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "platform_availability": {
+                    "summary": "Period starts before platform data availability",
+                    "value": {
+                      "detail": {
+                        "error": "Invalid period",
+                        "message": "Requested period starts before this platform's public data availability.",
+                        "period_from": "2025-03-17",
+                        "available_since": "2026-03-07",
+                        "platform": "news"
+                      }
+                    }
+                  },
+                  "validation": {
+                    "summary": "Query parameter validation failed",
+                    "value": {
+                      "detail": [
+                        {
+                          "type": "date_from_datetime_parsing",
+                          "loc": [
+                            "query",
+                            "from"
+                          ],
+                          "msg": "Input should be a valid date or datetime, month value is outside expected range of 1-12",
+                          "input": "2026-13-01",
+                          "ctx": {
+                            "error": "month value is outside expected range of 1-12"
+                          }
+                        }
+                      ]
+                    }
+                  }
+                },
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/InvalidPeriodError"
+                    },
+                    {
+                      "$ref": "#/components/schemas/HTTPValidationError"
+                    }
+                  ],
+                  "title": "Response 422 Gettrendingsubreddittickers"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Database temporarily unavailable",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "Database temporarily unavailable"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "Analytics request deadline exceeded",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "Request deadline exceeded"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "Not modified: the `If-None-Match` value matches the current `ETag`",
+            "headers": {
+              "ETag": {
+                "description": "Strong validator of this response body.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "x-codeSamples": [
+          {
+            "lang": "curl",
+            "label": "cURL",
+            "source": "curl \"https://api.adanos.com/reddit/stocks/v1/trending/subreddits/tickers?from=2026-05-01&to=2026-05-07&limit=5\" \\\n  -H \"X-API-Key: $ADANOS_API_KEY\""
+          },
+          {
+            "lang": "javascript",
+            "label": "JavaScript",
+            "source": "const response = await fetch(\"https://api.adanos.com/reddit/stocks/v1/trending/subreddits/tickers?from=2026-05-01&to=2026-05-07&limit=5\", {\n  headers: {\n    \"X-API-Key\": process.env.ADANOS_API_KEY,\n  },\n});\n\nif (!response.ok) throw new Error(`HTTP ${response.status}`);\nconst data = await response.json();\nconsole.log(data);"
+          },
+          {
+            "lang": "python",
+            "label": "Python",
+            "source": "import os\n\nimport requests\n\nresponse = requests.get(\n    \"https://api.adanos.com/reddit/stocks/v1/trending/subreddits/tickers?from=2026-05-01&to=2026-05-07&limit=5\",\n    headers={\n        \"X-API-Key\": os.environ[\"ADANOS_API_KEY\"],\n    },\n    timeout=30,\n)\nresponse.raise_for_status()\nprint(response.json())"
           }
         ]
       }
@@ -1426,7 +1812,7 @@
                 "schema": {
                   "type": "string"
                 },
-                "example": "X-API-Key, Authorization, Accept-Encoding"
+                "example": "X-API-Key, Authorization, X-Adanos-App-Account-Id, Accept-Encoding"
               },
               "X-RateLimit-Limit-Monthly": {
                 "description": "Monthly request quota for the authenticated account.",
@@ -1485,6 +1871,7 @@
                   "type": "string",
                   "enum": [
                     "free",
+                    "plus",
                     "hobby",
                     "professional",
                     "premium"
@@ -1813,7 +2200,7 @@
                 "schema": {
                   "type": "string"
                 },
-                "example": "X-API-Key, Authorization, Accept-Encoding"
+                "example": "X-API-Key, Authorization, X-Adanos-App-Account-Id, Accept-Encoding"
               },
               "X-RateLimit-Limit-Monthly": {
                 "description": "Monthly request quota for the authenticated account.",
@@ -1872,6 +2259,7 @@
                   "type": "string",
                   "enum": [
                     "free",
+                    "plus",
                     "hobby",
                     "professional",
                     "premium"
@@ -2128,7 +2516,7 @@
                 "schema": {
                   "type": "string"
                 },
-                "example": "X-API-Key, Authorization, Accept-Encoding"
+                "example": "X-API-Key, Authorization, X-Adanos-App-Account-Id, Accept-Encoding"
               },
               "X-RateLimit-Limit-Monthly": {
                 "description": "Monthly request quota for the authenticated account.",
@@ -2187,6 +2575,7 @@
                   "type": "string",
                   "enum": [
                     "free",
+                    "plus",
                     "hobby",
                     "professional",
                     "premium"
@@ -2534,7 +2923,7 @@
                 "schema": {
                   "type": "string"
                 },
-                "example": "X-API-Key, Authorization, Accept-Encoding"
+                "example": "X-API-Key, Authorization, X-Adanos-App-Account-Id, Accept-Encoding"
               },
               "X-RateLimit-Limit-Monthly": {
                 "description": "Monthly request quota for the authenticated account.",
@@ -2593,6 +2982,7 @@
                   "type": "string",
                   "enum": [
                     "free",
+                    "plus",
                     "hobby",
                     "professional",
                     "premium"
@@ -2846,14 +3236,15 @@
             "required": true,
             "schema": {
               "type": "string",
-              "minLength": 2,
-              "description": "Search query (minimum 2 non-$ characters after trimming)",
+              "minLength": 1,
+              "maxLength": 100,
+              "description": "Search query, at most 100 characters. A single non-$ character after trimming matches only an exact ticker or symbol; names, aliases and prefixes need 2 or more",
               "examples": [
                 "tesla"
               ],
               "title": "Q"
             },
-            "description": "Search query (minimum 2 non-$ characters after trimming)"
+            "description": "Search query, at most 100 characters. A single non-$ character after trimming matches only an exact ticker or symbol; names, aliases and prefixes need 2 or more"
           },
           {
             "name": "limit",
@@ -2901,12 +3292,7 @@
                         "mentions": 342,
                         "buzz_score": 87.5,
                         "trend": "rising",
-                        "sentiment_score": 0.23,
-                        "bearish_pct": 18,
-                        "bullish_pct": 45,
-                        "subreddit_count": 8,
-                        "total_upvotes": 15234,
-                        "unique_posts": 45
+                        "sentiment_score": 0.23
                       }
                     }
                   ]
@@ -2933,7 +3319,7 @@
                 "schema": {
                   "type": "string"
                 },
-                "example": "X-API-Key, Authorization, Accept-Encoding"
+                "example": "X-API-Key, Authorization, X-Adanos-App-Account-Id, Accept-Encoding"
               },
               "X-RateLimit-Limit-Monthly": {
                 "description": "Monthly request quota for the authenticated account.",
@@ -2992,6 +3378,7 @@
                   "type": "string",
                   "enum": [
                     "free",
+                    "plus",
                     "hobby",
                     "professional",
                     "premium"
@@ -3214,7 +3601,7 @@
                 "schema": {
                   "type": "string"
                 },
-                "example": "X-API-Key, Authorization, Accept-Encoding"
+                "example": "X-API-Key, Authorization, X-Adanos-App-Account-Id, Accept-Encoding"
               },
               "X-RateLimit-Limit-Monthly": {
                 "description": "Monthly request quota for the authenticated account.",
@@ -3273,6 +3660,7 @@
                   "type": "string",
                   "enum": [
                     "free",
+                    "plus",
                     "hobby",
                     "professional",
                     "premium"
@@ -3404,7 +3792,7 @@
           "Reddit Stocks"
         ],
         "summary": "Raw mentions",
-        "description": "Returns raw mention rows for a specific stock ticker within the live raw-data retention window.\n**Professional account required.** Free and Hobby accounts cannot use this endpoint.\n\n**Use this endpoint when you need:**\n- post/comment-level snippets\n- original timestamps\n- inherited-context filtering\n\n**Notes:**\n- Use `from` and `to` for explicit UTC date windows\n- Results are ordered newest first and support deterministic `offset` + `limit` pagination\n- `include_inherited=false` by default\n- empty result sets return `200` with `results=[]`",
+        "description": "Returns raw mention rows for a specific stock ticker within the live raw-data retention window.\n**Professional account required.** Free and Hobby accounts cannot use this endpoint.\n\n**Use this endpoint when you need:**\n- post/comment-level snippets\n- original timestamps\n- inherited-context filtering\n\n**Notes:**\n- Use `from` and `to` for explicit UTC date windows\n- Results are ordered newest first and support deterministic `offset` + `limit` pagination\n- `include_inherited=false` by default\n- supported tickers with no rows return `200` with `results=[]`\n- unsupported tickers return `404`, regardless of the requested window or offset",
         "operationId": "getStockRawMentions",
         "security": [
           {
@@ -3485,6 +3873,7 @@
             "required": false,
             "schema": {
               "type": "integer",
+              "maximum": 2147483647,
               "minimum": 0,
               "description": "Number of raw mention rows to skip for offset-based pagination.",
               "examples": [
@@ -3557,7 +3946,7 @@
                 "schema": {
                   "type": "string"
                 },
-                "example": "X-API-Key, Authorization, Accept-Encoding"
+                "example": "X-API-Key, Authorization, X-Adanos-App-Account-Id, Accept-Encoding"
               },
               "X-RateLimit-Limit-Monthly": {
                 "description": "Monthly request quota for the authenticated account.",
@@ -3616,6 +4005,7 @@
                   "type": "string",
                   "enum": [
                     "free",
+                    "plus",
                     "hobby",
                     "professional",
                     "premium"
@@ -3786,6 +4176,22 @@
                 }
               }
             }
+          },
+          "404": {
+            "description": "Unsupported ticker",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": {
+                    "error_code": "unsupported_ticker",
+                    "message": "Unsupported ticker $XYZ. This ticker is not supported by Adanos v1."
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/UnsupportedAssetError"
+                }
+              }
+            }
           }
         },
         "x-codeSamples": [
@@ -3879,6 +4285,7 @@
             "required": false,
             "schema": {
               "type": "integer",
+              "maximum": 2147483647,
               "minimum": 0,
               "description": "Pagination offset",
               "default": 0,
@@ -3945,7 +4352,7 @@
                 "schema": {
                   "type": "string"
                 },
-                "example": "X-API-Key, Authorization, Accept-Encoding"
+                "example": "X-API-Key, Authorization, X-Adanos-App-Account-Id, Accept-Encoding"
               },
               "X-RateLimit-Limit-Monthly": {
                 "description": "Monthly request quota for the authenticated account.",
@@ -4004,6 +4411,7 @@
                   "type": "string",
                   "enum": [
                     "free",
+                    "plus",
                     "hobby",
                     "professional",
                     "premium"
@@ -4174,16 +4582,6 @@
                 }
               }
             }
-          },
-          "404": {
-            "description": "No trending crypto tokens found",
-            "content": {
-              "application/json": {
-                "example": {
-                  "detail": "No trending crypto tokens found."
-                }
-              }
-            }
           }
         },
         "x-codeSamples": [
@@ -4201,6 +4599,416 @@
             "lang": "python",
             "label": "Python",
             "source": "import os\n\nimport requests\n\nresponse = requests.get(\n    \"https://api.adanos.com/reddit/crypto/v1/trending?from=2026-05-01&to=2026-05-07&limit=5\",\n    headers={\n        \"X-API-Key\": os.environ[\"ADANOS_API_KEY\"],\n    },\n    timeout=30,\n)\nresponse.raise_for_status()\nprint(response.json())"
+          }
+        ]
+      }
+    },
+    "/reddit/crypto/v1/trending/subreddits/tokens": {
+      "get": {
+        "tags": [
+          "Reddit Crypto"
+        ],
+        "summary": "Tokens per subreddit",
+        "description": "Returns daily Reddit mention counts per subreddit and token in the selected period, one row per UTC day, subreddit and token.\n\n**Includes:**\n- `date`, `subreddit`, `symbol`: UTC day, lowercase subreddit name and token\n- `mentions`: attributed mentions, including inherited thread-context mentions\n- `explicit_mentions`, `inherited_mentions`: split of `mentions` into direct token mentions and inherited thread-context mentions\n- `unique_posts`, `total_upvotes`: distinct posts and net upvotes of these mentions\n- `sentiment_score`, `bullish_pct`, `bearish_pct`: directional sentiment signals\n\n**Notes:**\n- Lists every token with at least one mention; on a closed UTC day, a missing row means zero mentions\n- `subreddits` filters by comma-separated names, case-insensitive, with optional `r/` prefix, up to 25 names\n- Rows are ordered by `date`, `subreddit` and `symbol` and support `offset` + `limit` pagination\n- Today's rows update about every 10 minutes; a corrected past day returns a new `ETag`\n- History starts on a configured UTC day; a period that starts earlier returns `422` naming that day\n- empty result sets return `200` with `[]`",
+        "operationId": "getRedditCryptoTrendingSubredditTokens",
+        "security": [
+          {
+            "ApiKeyAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Start date in YYYY-MM-DD. Inclusive UTC date.",
+              "title": "From"
+            },
+            "description": "Start date in YYYY-MM-DD. Inclusive UTC date."
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "End date in YYYY-MM-DD. Inclusive UTC date. Omit to use the current UTC date.",
+              "title": "To"
+            },
+            "description": "End date in YYYY-MM-DD. Inclusive UTC date. Omit to use the current UTC date."
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "description": "Maximum number of rows",
+              "examples": [
+                100
+              ],
+              "default": 100,
+              "title": "Limit"
+            },
+            "description": "Maximum number of rows"
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 2147483647,
+              "minimum": 0,
+              "description": "Number of rows to skip for pagination",
+              "examples": [
+                0
+              ],
+              "default": 0,
+              "title": "Offset"
+            },
+            "description": "Number of rows to skip for pagination"
+          },
+          {
+            "name": "subreddits",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Comma-separated subreddit names, case-insensitive, an optional leading `r/` is ignored. At most 25 names of 2 to 21 letters, digits or underscores. Omit for all subreddits.",
+              "examples": [
+                "wallstreetbets,stocks"
+              ],
+              "title": "Subreddits"
+            },
+            "description": "Comma-separated subreddit names, case-insensitive, an optional leading `r/` is ignored. At most 25 names of 2 to 21 letters, digits or underscores. Omit for all subreddits."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CryptoSubredditTokenDay"
+                  },
+                  "title": "Response Getredditcryptotrendingsubreddittokens"
+                }
+              }
+            },
+            "headers": {
+              "ETag": {
+                "description": "Strong validator of this response body.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "X-Request-ID": {
+                "description": "Request correlation identifier returned by the API and included in structured application logs.",
+                "schema": {
+                  "type": "string"
+                },
+                "example": "adnos.req-20260423.abc12345"
+              },
+              "Cache-Control": {
+                "description": "HTTP cache policy returned by the API.",
+                "schema": {
+                  "type": "string"
+                },
+                "example": "private, max-age=60"
+              },
+              "Vary": {
+                "description": "Headers that private client caches must include in their cache key.",
+                "schema": {
+                  "type": "string"
+                },
+                "example": "X-API-Key, Authorization, X-Adanos-App-Account-Id, Accept-Encoding"
+              },
+              "X-RateLimit-Limit-Monthly": {
+                "description": "Monthly request quota for the authenticated account.",
+                "schema": {
+                  "type": "string"
+                },
+                "example": "250"
+              },
+              "X-RateLimit-Remaining-Monthly": {
+                "description": "Remaining monthly requests for the authenticated account.",
+                "schema": {
+                  "type": "string"
+                },
+                "example": "247"
+              },
+              "X-RateLimit-Used-Monthly": {
+                "description": "Requests already consumed in the account's current monthly quota window.",
+                "schema": {
+                  "type": "string"
+                },
+                "example": "3"
+              },
+              "X-RateLimit-Reset-Monthly": {
+                "description": "ISO 8601 timestamp when the current monthly quota window resets.",
+                "schema": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "example": "2026-07-29T14:03:00Z"
+              },
+              "X-RateLimit-Limit-Burst": {
+                "description": "Per-minute burst request quota for the authenticated account.",
+                "schema": {
+                  "type": "string"
+                },
+                "example": "100"
+              },
+              "X-RateLimit-Remaining-Burst": {
+                "description": "Remaining requests in the current per-minute burst window.",
+                "schema": {
+                  "type": "string"
+                },
+                "example": "99"
+              },
+              "X-RateLimit-Reset-Burst": {
+                "description": "ISO 8601 timestamp when the current burst rate-limit window resets.",
+                "schema": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "example": "2026-04-28T14:30:00Z"
+              },
+              "X-Account-Type": {
+                "description": "Account tier resolved from the API key.",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "free",
+                    "plus",
+                    "hobby",
+                    "professional",
+                    "premium"
+                  ]
+                },
+                "example": "free"
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication failed",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "missing": {
+                    "summary": "Missing API key",
+                    "value": {
+                      "detail": "Missing API key. Include 'X-API-Key' header."
+                    }
+                  },
+                  "invalid": {
+                    "summary": "Invalid API key",
+                    "value": {
+                      "detail": "Invalid API key."
+                    }
+                  },
+                  "revoked": {
+                    "summary": "Revoked API key",
+                    "value": {
+                      "detail": "API key has been revoked."
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Historical data limit exceeded",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": {
+                    "error": "Historical data limit exceeded",
+                    "message": "Your free account is limited to 30 days of historical lookback. Upgrade to Hobby for up to 90 days or Professional for up to 365 days: https://adanos.com/pricing",
+                    "requested_days": 60,
+                    "enforced_quantity": "lookback_days",
+                    "max_days": 30,
+                    "account_type": "free"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/HistoricalLimitError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "burst": {
+                    "summary": "Fleet burst limit exceeded",
+                    "value": {
+                      "detail": {
+                        "error": "Burst rate limit exceeded",
+                        "message": "Too many requests. Limit is 100 requests per minute.",
+                        "limit": 100,
+                        "used": 100,
+                        "account_type": "free"
+                      }
+                    }
+                  },
+                  "local": {
+                    "summary": "Local backup limiter exceeded",
+                    "value": {
+                      "detail": {
+                        "error": "Rate limit exceeded",
+                        "message": "Rate limit exceeded: 100 per 1 minute",
+                        "limit": 100,
+                        "account_type": "free"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/RateLimitError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid period or query parameters",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "platform_availability": {
+                    "summary": "Period starts before platform data availability",
+                    "value": {
+                      "detail": {
+                        "error": "Invalid period",
+                        "message": "Requested period starts before this platform's public data availability.",
+                        "period_from": "2025-03-17",
+                        "available_since": "2026-03-07",
+                        "platform": "news"
+                      }
+                    }
+                  },
+                  "validation": {
+                    "summary": "Query parameter validation failed",
+                    "value": {
+                      "detail": [
+                        {
+                          "type": "date_from_datetime_parsing",
+                          "loc": [
+                            "query",
+                            "from"
+                          ],
+                          "msg": "Input should be a valid date or datetime, month value is outside expected range of 1-12",
+                          "input": "2026-13-01",
+                          "ctx": {
+                            "error": "month value is outside expected range of 1-12"
+                          }
+                        }
+                      ]
+                    }
+                  }
+                },
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/InvalidPeriodError"
+                    },
+                    {
+                      "$ref": "#/components/schemas/HTTPValidationError"
+                    }
+                  ],
+                  "title": "Response 422 Getredditcryptotrendingsubreddittokens"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Database temporarily unavailable",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "Database temporarily unavailable"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "Analytics request deadline exceeded",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "Request deadline exceeded"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "Not modified: the `If-None-Match` value matches the current `ETag`",
+            "headers": {
+              "ETag": {
+                "description": "Strong validator of this response body.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "x-codeSamples": [
+          {
+            "lang": "curl",
+            "label": "cURL",
+            "source": "curl \"https://api.adanos.com/reddit/crypto/v1/trending/subreddits/tokens?from=2026-05-01&to=2026-05-07&limit=5\" \\\n  -H \"X-API-Key: $ADANOS_API_KEY\""
+          },
+          {
+            "lang": "javascript",
+            "label": "JavaScript",
+            "source": "const response = await fetch(\"https://api.adanos.com/reddit/crypto/v1/trending/subreddits/tokens?from=2026-05-01&to=2026-05-07&limit=5\", {\n  headers: {\n    \"X-API-Key\": process.env.ADANOS_API_KEY,\n  },\n});\n\nif (!response.ok) throw new Error(`HTTP ${response.status}`);\nconst data = await response.json();\nconsole.log(data);"
+          },
+          {
+            "lang": "python",
+            "label": "Python",
+            "source": "import os\n\nimport requests\n\nresponse = requests.get(\n    \"https://api.adanos.com/reddit/crypto/v1/trending/subreddits/tokens?from=2026-05-01&to=2026-05-07&limit=5\",\n    headers={\n        \"X-API-Key\": os.environ[\"ADANOS_API_KEY\"],\n    },\n    timeout=30,\n)\nresponse.raise_for_status()\nprint(response.json())"
           }
         ]
       }
@@ -4355,7 +5163,7 @@
                 "schema": {
                   "type": "string"
                 },
-                "example": "X-API-Key, Authorization, Accept-Encoding"
+                "example": "X-API-Key, Authorization, X-Adanos-App-Account-Id, Accept-Encoding"
               },
               "X-RateLimit-Limit-Monthly": {
                 "description": "Monthly request quota for the authenticated account.",
@@ -4414,6 +5222,7 @@
                   "type": "string",
                   "enum": [
                     "free",
+                    "plus",
                     "hobby",
                     "professional",
                     "premium"
@@ -4690,6 +5499,7 @@
                   "subreddit_count": 37,
                   "total_upvotes": 41290,
                   "active_tickers": 89,
+                  "active_symbols": 89,
                   "sentiment_score": 0.117,
                   "positive_count": 2101,
                   "negative_count": 1318,
@@ -4742,7 +5552,7 @@
                 "schema": {
                   "type": "string"
                 },
-                "example": "X-API-Key, Authorization, Accept-Encoding"
+                "example": "X-API-Key, Authorization, X-Adanos-App-Account-Id, Accept-Encoding"
               },
               "X-RateLimit-Limit-Monthly": {
                 "description": "Monthly request quota for the authenticated account.",
@@ -4801,6 +5611,7 @@
                   "type": "string",
                   "enum": [
                     "free",
+                    "plus",
                     "hobby",
                     "professional",
                     "premium"
@@ -5135,7 +5946,7 @@
                 "schema": {
                   "type": "string"
                 },
-                "example": "X-API-Key, Authorization, Accept-Encoding"
+                "example": "X-API-Key, Authorization, X-Adanos-App-Account-Id, Accept-Encoding"
               },
               "X-RateLimit-Limit-Monthly": {
                 "description": "Monthly request quota for the authenticated account.",
@@ -5194,6 +6005,7 @@
                   "type": "string",
                   "enum": [
                     "free",
+                    "plus",
                     "hobby",
                     "professional",
                     "premium"
@@ -5447,11 +6259,12 @@
             "required": true,
             "schema": {
               "type": "string",
-              "minLength": 2,
-              "description": "Search query (minimum 2 non-$ characters after trimming)",
+              "minLength": 1,
+              "maxLength": 100,
+              "description": "Search query, at most 100 characters. A single non-$ character after trimming matches only an exact ticker or symbol; names, aliases and prefixes need 2 or more",
               "title": "Q"
             },
-            "description": "Search query (minimum 2 non-$ characters after trimming)"
+            "description": "Search query, at most 100 characters. A single non-$ character after trimming matches only an exact ticker or symbol; names, aliases and prefixes need 2 or more"
           },
           {
             "name": "limit",
@@ -5496,12 +6309,7 @@
                         "mentions": 287,
                         "buzz_score": 72.4,
                         "trend": "stable",
-                        "sentiment_score": 0.27,
-                        "bearish_pct": 19,
-                        "bullish_pct": 43,
-                        "subreddit_count": 9,
-                        "total_upvotes": 10422,
-                        "unique_posts": 73
+                        "sentiment_score": 0.27
                       }
                     }
                   ]
@@ -5528,7 +6336,7 @@
                 "schema": {
                   "type": "string"
                 },
-                "example": "X-API-Key, Authorization, Accept-Encoding"
+                "example": "X-API-Key, Authorization, X-Adanos-App-Account-Id, Accept-Encoding"
               },
               "X-RateLimit-Limit-Monthly": {
                 "description": "Monthly request quota for the authenticated account.",
@@ -5587,6 +6395,7 @@
                   "type": "string",
                   "enum": [
                     "free",
+                    "plus",
                     "hobby",
                     "professional",
                     "premium"
@@ -5809,7 +6618,7 @@
                 "schema": {
                   "type": "string"
                 },
-                "example": "X-API-Key, Authorization, Accept-Encoding"
+                "example": "X-API-Key, Authorization, X-Adanos-App-Account-Id, Accept-Encoding"
               },
               "X-RateLimit-Limit-Monthly": {
                 "description": "Monthly request quota for the authenticated account.",
@@ -5868,6 +6677,7 @@
                   "type": "string",
                   "enum": [
                     "free",
+                    "plus",
                     "hobby",
                     "professional",
                     "premium"
@@ -5999,7 +6809,7 @@
           "Reddit Crypto"
         ],
         "summary": "Raw mentions",
-        "description": "Returns raw Reddit mention rows for a specific crypto symbol within the live raw-data retention window.\n**Professional account required.** Free and Hobby accounts cannot use this endpoint.\n\n**Use this endpoint when you need:**\n- post/comment-level snippets\n- original timestamps\n- inherited-context filtering\n\n**Notes:**\n- Use `from` and `to` for explicit UTC date windows\n- Results are ordered newest first and support deterministic `offset` + `limit` pagination\n- `include_inherited=false` by default\n- empty result sets return `200` with `results=[]`",
+        "description": "Returns raw Reddit mention rows for a specific crypto symbol within the live raw-data retention window.\n**Professional account required.** Free and Hobby accounts cannot use this endpoint.\n\n**Use this endpoint when you need:**\n- post/comment-level snippets\n- original timestamps\n- inherited-context filtering\n\n**Notes:**\n- Use `from` and `to` for explicit UTC date windows\n- Results are ordered newest first and support deterministic `offset` + `limit` pagination\n- `include_inherited=false` by default\n- supported symbols with no rows return `200` with `results=[]`\n- unsupported symbols return `404`, regardless of the requested window or offset",
         "operationId": "getRedditCryptoTokenMentions",
         "security": [
           {
@@ -6077,6 +6887,7 @@
             "required": false,
             "schema": {
               "type": "integer",
+              "maximum": 2147483647,
               "minimum": 0,
               "description": "Number of raw mention rows to skip for offset-based pagination.",
               "default": 0,
@@ -6146,7 +6957,7 @@
                 "schema": {
                   "type": "string"
                 },
-                "example": "X-API-Key, Authorization, Accept-Encoding"
+                "example": "X-API-Key, Authorization, X-Adanos-App-Account-Id, Accept-Encoding"
               },
               "X-RateLimit-Limit-Monthly": {
                 "description": "Monthly request quota for the authenticated account.",
@@ -6205,6 +7016,7 @@
                   "type": "string",
                   "enum": [
                     "free",
+                    "plus",
                     "hobby",
                     "professional",
                     "premium"
@@ -6375,6 +7187,22 @@
                 }
               }
             }
+          },
+          "404": {
+            "description": "Unsupported crypto symbol",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": {
+                    "error_code": "unsupported_symbol",
+                    "message": "Unsupported symbol ZZZ. This symbol is not supported by Adanos v1."
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/UnsupportedAssetError"
+                }
+              }
+            }
           }
         },
         "x-codeSamples": [
@@ -6471,6 +7299,7 @@
             "required": false,
             "schema": {
               "type": "integer",
+              "maximum": 2147483647,
               "minimum": 0,
               "description": "Number of items to skip for pagination",
               "examples": [
@@ -6532,6 +7361,7 @@
                     "bearish_pct": 12,
                     "total_upvotes": 2847,
                     "unique_tweets": 42,
+                    "unique_authors": 31,
                     "trend_history": [
                       45.2,
                       48.1,
@@ -6565,7 +7395,7 @@
                 "schema": {
                   "type": "string"
                 },
-                "example": "X-API-Key, Authorization, Accept-Encoding"
+                "example": "X-API-Key, Authorization, X-Adanos-App-Account-Id, Accept-Encoding"
               },
               "X-RateLimit-Limit-Monthly": {
                 "description": "Monthly request quota for the authenticated account.",
@@ -6624,6 +7454,7 @@
                   "type": "string",
                   "enum": [
                     "free",
+                    "plus",
                     "hobby",
                     "professional",
                     "premium"
@@ -6890,6 +7721,7 @@
             "required": false,
             "schema": {
               "type": "integer",
+              "maximum": 2147483647,
               "minimum": 0,
               "description": "Number of items to skip for pagination",
               "examples": [
@@ -6965,7 +7797,7 @@
                 "schema": {
                   "type": "string"
                 },
-                "example": "X-API-Key, Authorization, Accept-Encoding"
+                "example": "X-API-Key, Authorization, X-Adanos-App-Account-Id, Accept-Encoding"
               },
               "X-RateLimit-Limit-Monthly": {
                 "description": "Monthly request quota for the authenticated account.",
@@ -7024,6 +7856,7 @@
                   "type": "string",
                   "enum": [
                     "free",
+                    "plus",
                     "hobby",
                     "professional",
                     "premium"
@@ -7290,6 +8123,7 @@
             "required": false,
             "schema": {
               "type": "integer",
+              "maximum": 2147483647,
               "minimum": 0,
               "description": "Number of items to skip for pagination",
               "examples": [
@@ -7365,7 +8199,7 @@
                 "schema": {
                   "type": "string"
                 },
-                "example": "X-API-Key, Authorization, Accept-Encoding"
+                "example": "X-API-Key, Authorization, X-Adanos-App-Account-Id, Accept-Encoding"
               },
               "X-RateLimit-Limit-Monthly": {
                 "description": "Monthly request quota for the authenticated account.",
@@ -7424,6 +8258,7 @@
                   "type": "string",
                   "enum": [
                     "free",
+                    "plus",
                     "hobby",
                     "professional",
                     "premium"
@@ -7700,6 +8535,7 @@
                   "sentiment_score": 0.35,
                   "total_upvotes": 2847,
                   "unique_tweets": 42,
+                  "unique_authors": 31,
                   "trend": "rising",
                   "bullish_pct": 45,
                   "bearish_pct": 12,
@@ -7766,7 +8602,7 @@
                 "schema": {
                   "type": "string"
                 },
-                "example": "X-API-Key, Authorization, Accept-Encoding"
+                "example": "X-API-Key, Authorization, X-Adanos-App-Account-Id, Accept-Encoding"
               },
               "X-RateLimit-Limit-Monthly": {
                 "description": "Monthly request quota for the authenticated account.",
@@ -7825,6 +8661,7 @@
                   "type": "string",
                   "enum": [
                     "free",
+                    "plus",
                     "hobby",
                     "professional",
                     "premium"
@@ -8153,7 +8990,7 @@
                 "schema": {
                   "type": "string"
                 },
-                "example": "X-API-Key, Authorization, Accept-Encoding"
+                "example": "X-API-Key, Authorization, X-Adanos-App-Account-Id, Accept-Encoding"
               },
               "X-RateLimit-Limit-Monthly": {
                 "description": "Monthly request quota for the authenticated account.",
@@ -8212,6 +9049,7 @@
                   "type": "string",
                   "enum": [
                     "free",
+                    "plus",
                     "hobby",
                     "professional",
                     "premium"
@@ -8468,7 +9306,7 @@
                 "schema": {
                   "type": "string"
                 },
-                "example": "X-API-Key, Authorization, Accept-Encoding"
+                "example": "X-API-Key, Authorization, X-Adanos-App-Account-Id, Accept-Encoding"
               },
               "X-RateLimit-Limit-Monthly": {
                 "description": "Monthly request quota for the authenticated account.",
@@ -8527,6 +9365,7 @@
                   "type": "string",
                   "enum": [
                     "free",
+                    "plus",
                     "hobby",
                     "professional",
                     "premium"
@@ -8813,6 +9652,7 @@
                       "trend": "rising",
                       "mentions": 156,
                       "unique_tweets": 42,
+                      "unique_authors": 31,
                       "sentiment_score": 0.35,
                       "bullish_pct": 45,
                       "bearish_pct": 12,
@@ -8851,7 +9691,7 @@
                 "schema": {
                   "type": "string"
                 },
-                "example": "X-API-Key, Authorization, Accept-Encoding"
+                "example": "X-API-Key, Authorization, X-Adanos-App-Account-Id, Accept-Encoding"
               },
               "X-RateLimit-Limit-Monthly": {
                 "description": "Monthly request quota for the authenticated account.",
@@ -8910,6 +9750,7 @@
                   "type": "string",
                   "enum": [
                     "free",
+                    "plus",
                     "hobby",
                     "professional",
                     "premium"
@@ -9163,14 +10004,15 @@
             "required": true,
             "schema": {
               "type": "string",
-              "minLength": 2,
-              "description": "Search query (minimum 2 non-$ characters after trimming)",
+              "minLength": 1,
+              "maxLength": 100,
+              "description": "Search query, at most 100 characters. A single non-$ character after trimming matches only an exact ticker or symbol; names, aliases and prefixes need 2 or more",
               "examples": [
                 "tesla"
               ],
               "title": "Q"
             },
-            "description": "Search query (minimum 2 non-$ characters after trimming)"
+            "description": "Search query, at most 100 characters. A single non-$ character after trimming matches only an exact ticker or symbol; names, aliases and prefixes need 2 or more"
           },
           {
             "name": "limit",
@@ -9245,7 +10087,7 @@
                 "schema": {
                   "type": "string"
                 },
-                "example": "X-API-Key, Authorization, Accept-Encoding"
+                "example": "X-API-Key, Authorization, X-Adanos-App-Account-Id, Accept-Encoding"
               },
               "X-RateLimit-Limit-Monthly": {
                 "description": "Monthly request quota for the authenticated account.",
@@ -9304,6 +10146,7 @@
                   "type": "string",
                   "enum": [
                     "free",
+                    "plus",
                     "hobby",
                     "professional",
                     "premium"
@@ -9526,7 +10369,7 @@
                 "schema": {
                   "type": "string"
                 },
-                "example": "X-API-Key, Authorization, Accept-Encoding"
+                "example": "X-API-Key, Authorization, X-Adanos-App-Account-Id, Accept-Encoding"
               },
               "X-RateLimit-Limit-Monthly": {
                 "description": "Monthly request quota for the authenticated account.",
@@ -9585,6 +10428,7 @@
                   "type": "string",
                   "enum": [
                     "free",
+                    "plus",
                     "hobby",
                     "professional",
                     "premium"
@@ -9716,7 +10560,7 @@
           "X/Twitter Stocks"
         ],
         "summary": "Raw mentions",
-        "description": "Returns raw tweet rows for a specific ticker within the live raw-data retention window.\n**Professional account required.** Free and Hobby accounts cannot use this endpoint.\n\n**Use this endpoint when you need:**\n- tweet-level snippets\n- original timestamps\n- engagement counters on the raw rows\n\n**Notes:**\n- Use `from` and `to` for explicit UTC date windows\n- Results are ordered newest first and support deterministic `offset` + `limit` pagination\n- empty result sets return `200` with `results=[]`",
+        "description": "Returns raw tweet rows for a specific ticker within the live raw-data retention window.\n**Professional account required.** Free and Hobby accounts cannot use this endpoint.\n\n**Use this endpoint when you need:**\n- tweet-level snippets\n- original timestamps\n- engagement counters on the raw rows\n\n**Notes:**\n- Use `from` and `to` for explicit UTC date windows\n- Results are ordered newest first and support deterministic `offset` + `limit` pagination\n- supported tickers with no rows return `200` with `results=[]`\n- unsupported tickers return `404`, regardless of the requested window or offset",
         "operationId": "getXStockRawMentions",
         "security": [
           {
@@ -9801,6 +10645,7 @@
             "required": false,
             "schema": {
               "type": "integer",
+              "maximum": 2147483647,
               "minimum": 0,
               "description": "Number of raw mention rows to skip for offset-based pagination.",
               "examples": [
@@ -9861,7 +10706,7 @@
                 "schema": {
                   "type": "string"
                 },
-                "example": "X-API-Key, Authorization, Accept-Encoding"
+                "example": "X-API-Key, Authorization, X-Adanos-App-Account-Id, Accept-Encoding"
               },
               "X-RateLimit-Limit-Monthly": {
                 "description": "Monthly request quota for the authenticated account.",
@@ -9920,6 +10765,7 @@
                   "type": "string",
                   "enum": [
                     "free",
+                    "plus",
                     "hobby",
                     "professional",
                     "premium"
@@ -10090,6 +10936,22 @@
                 }
               }
             }
+          },
+          "404": {
+            "description": "Unsupported ticker",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": {
+                    "error_code": "unsupported_ticker",
+                    "message": "Unsupported ticker $XYZ. This ticker is not supported by Adanos v1."
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/UnsupportedAssetError"
+                }
+              }
+            }
           }
         },
         "x-codeSamples": [
@@ -10186,6 +11048,7 @@
             "required": false,
             "schema": {
               "type": "integer",
+              "maximum": 2147483647,
               "minimum": 0,
               "description": "Number of items to skip",
               "examples": [
@@ -10282,7 +11145,7 @@
                 "schema": {
                   "type": "string"
                 },
-                "example": "X-API-Key, Authorization, Accept-Encoding"
+                "example": "X-API-Key, Authorization, X-Adanos-App-Account-Id, Accept-Encoding"
               },
               "X-RateLimit-Limit-Monthly": {
                 "description": "Monthly request quota for the authenticated account.",
@@ -10341,6 +11204,7 @@
                   "type": "string",
                   "enum": [
                     "free",
+                    "plus",
                     "hobby",
                     "professional",
                     "premium"
@@ -10607,6 +11471,7 @@
             "required": false,
             "schema": {
               "type": "integer",
+              "maximum": 2147483647,
               "minimum": 0,
               "description": "Number of items to skip",
               "examples": [
@@ -10684,7 +11549,7 @@
                 "schema": {
                   "type": "string"
                 },
-                "example": "X-API-Key, Authorization, Accept-Encoding"
+                "example": "X-API-Key, Authorization, X-Adanos-App-Account-Id, Accept-Encoding"
               },
               "X-RateLimit-Limit-Monthly": {
                 "description": "Monthly request quota for the authenticated account.",
@@ -10743,6 +11608,7 @@
                   "type": "string",
                   "enum": [
                     "free",
+                    "plus",
                     "hobby",
                     "professional",
                     "premium"
@@ -11009,6 +11875,7 @@
             "required": false,
             "schema": {
               "type": "integer",
+              "maximum": 2147483647,
               "minimum": 0,
               "description": "Number of items to skip",
               "examples": [
@@ -11086,7 +11953,7 @@
                 "schema": {
                   "type": "string"
                 },
-                "example": "X-API-Key, Authorization, Accept-Encoding"
+                "example": "X-API-Key, Authorization, X-Adanos-App-Account-Id, Accept-Encoding"
               },
               "X-RateLimit-Limit-Monthly": {
                 "description": "Monthly request quota for the authenticated account.",
@@ -11145,6 +12012,7 @@
                   "type": "string",
                   "enum": [
                     "free",
+                    "plus",
                     "hobby",
                     "professional",
                     "premium"
@@ -11500,7 +12368,7 @@
                 "schema": {
                   "type": "string"
                 },
-                "example": "X-API-Key, Authorization, Accept-Encoding"
+                "example": "X-API-Key, Authorization, X-Adanos-App-Account-Id, Accept-Encoding"
               },
               "X-RateLimit-Limit-Monthly": {
                 "description": "Monthly request quota for the authenticated account.",
@@ -11559,6 +12427,7 @@
                   "type": "string",
                   "enum": [
                     "free",
+                    "plus",
                     "hobby",
                     "professional",
                     "premium"
@@ -11888,7 +12757,7 @@
                 "schema": {
                   "type": "string"
                 },
-                "example": "X-API-Key, Authorization, Accept-Encoding"
+                "example": "X-API-Key, Authorization, X-Adanos-App-Account-Id, Accept-Encoding"
               },
               "X-RateLimit-Limit-Monthly": {
                 "description": "Monthly request quota for the authenticated account.",
@@ -11947,6 +12816,7 @@
                   "type": "string",
                   "enum": [
                     "free",
+                    "plus",
                     "hobby",
                     "professional",
                     "premium"
@@ -12144,7 +13014,7 @@
           "Polymarket Stocks"
         ],
         "summary": "Compare stocks",
-        "description": "Compare up to 10 stock or ETF tickers side by side using Polymarket market activity.\n\nUse it for watchlists: one compact row per ticker.\nResults are sorted by `buzz_score` descending and include `trend`, `trend_history`, `trade_count`, `market_count`, `current_market_count`, `unique_traders`, `sentiment_score`, `bullish_pct`, `bearish_pct` and `total_liquidity`.\n`trend` is flow momentum over the current 3 UTC days vs previous 3 UTC days using trades, volume, market breadth and liquidity; not price movement. For `from`/`to`, anchors at `to` (or now when `to` is today).\nEach requested ticker gets one row. Tickers are Instrument Graph keys, as on `/stock/{ticker}`; keys used before the Graph switch are not rewritten. Keys without activity in the period, including keys that are not Graph keys, return zeroed metrics. Keys that are not Graph keys have no company name; use `/search` to find a key.",
+        "description": "Compare up to 10 stock or ETF tickers side by side using Polymarket market activity.\n\nUse it for watchlists: one compact row per ticker.\nResults are sorted by `buzz_score` descending and include `trend`, `trend_history`, `trade_count`, `market_count`, `current_market_count`, `unique_traders`, `sentiment_score`, `bullish_pct`, `bearish_pct` and `total_liquidity`.\n`trend` is flow momentum over the current 3 UTC days vs previous 3 UTC days using trades, volume, market breadth and liquidity; not price movement. For `from`/`to`, anchors at `to` (or now when `to` is today).\nEach requested ticker gets one row. Tickers are Instrument Graph keys, as on `/stock/{ticker}`; keys used before the Graph switch are not rewritten. Keys without activity in the period, including keys that are not Graph keys and entries that are not valid keys (such as `BAD!`), return zeroed metrics instead of a 422. A leading `$` is ignored, so `$TSLA` reads as `TSLA`. Those have no company name; use `/search` to find a key. A tie in `buzz_score` is ordered by key.",
         "operationId": "comparePolymarketStocks",
         "security": [
           {
@@ -12197,13 +13067,13 @@
             "schema": {
               "type": "string",
               "maxLength": 512,
-              "description": "Comma-separated Instrument Graph keys (max 10), same grammar as `/stock/{ticker}`. Keys that are not Graph keys return zero-activity rows without a company name.",
+              "description": "Comma-separated Instrument Graph keys (max 10), same grammar as `/stock/{ticker}`. Keys that are not Graph keys, and entries that are not valid keys, return zero-activity rows without a company name.",
               "examples": [
                 "TSLA,NVDA,SKHY"
               ],
               "title": "Tickers"
             },
-            "description": "Comma-separated Instrument Graph keys (max 10), same grammar as `/stock/{ticker}`. Keys that are not Graph keys return zero-activity rows without a company name."
+            "description": "Comma-separated Instrument Graph keys (max 10), same grammar as `/stock/{ticker}`. Keys that are not Graph keys, and entries that are not valid keys, return zero-activity rows without a company name."
           }
         ],
         "responses": {
@@ -12264,7 +13134,7 @@
                 "schema": {
                   "type": "string"
                 },
-                "example": "X-API-Key, Authorization, Accept-Encoding"
+                "example": "X-API-Key, Authorization, X-Adanos-App-Account-Id, Accept-Encoding"
               },
               "X-RateLimit-Limit-Monthly": {
                 "description": "Monthly request quota for the authenticated account.",
@@ -12323,6 +13193,7 @@
                   "type": "string",
                   "enum": [
                     "free",
+                    "plus",
                     "hobby",
                     "professional",
                     "premium"
@@ -12576,15 +13447,15 @@
             "required": true,
             "schema": {
               "type": "string",
-              "minLength": 2,
-              "maxLength": 50,
-              "description": "Search query (minimum 2 non-$ characters after trimming)",
+              "minLength": 1,
+              "maxLength": 100,
+              "description": "Search query, at most 100 characters. A single non-$ character after trimming matches only an exact ticker or symbol; names, aliases and prefixes need 2 or more",
               "examples": [
                 "tesla"
               ],
               "title": "Q"
             },
-            "description": "Search query (minimum 2 non-$ characters after trimming)"
+            "description": "Search query, at most 100 characters. A single non-$ character after trimming matches only an exact ticker or symbol; names, aliases and prefixes need 2 or more"
           },
           {
             "name": "limit",
@@ -12632,13 +13503,7 @@
                         "trade_count": 14,
                         "buzz_score": 71.4,
                         "trend": "rising",
-                        "sentiment_score": 0.34,
-                        "bearish_pct": 33,
-                        "bullish_pct": 67,
-                        "current_market_count": 12,
-                        "market_count": 27,
-                        "total_liquidity": 94750.0,
-                        "unique_traders": 119
+                        "sentiment_score": 0.34
                       }
                     }
                   ]
@@ -12665,7 +13530,7 @@
                 "schema": {
                   "type": "string"
                 },
-                "example": "X-API-Key, Authorization, Accept-Encoding"
+                "example": "X-API-Key, Authorization, X-Adanos-App-Account-Id, Accept-Encoding"
               },
               "X-RateLimit-Limit-Monthly": {
                 "description": "Monthly request quota for the authenticated account.",
@@ -12724,6 +13589,7 @@
                   "type": "string",
                   "enum": [
                     "free",
+                    "plus",
                     "hobby",
                     "professional",
                     "premium"
@@ -12950,7 +13816,7 @@
                 "schema": {
                   "type": "string"
                 },
-                "example": "X-API-Key, Authorization, Accept-Encoding"
+                "example": "X-API-Key, Authorization, X-Adanos-App-Account-Id, Accept-Encoding"
               },
               "X-RateLimit-Limit-Monthly": {
                 "description": "Monthly request quota for the authenticated account.",
@@ -13009,6 +13875,7 @@
                   "type": "string",
                   "enum": [
                     "free",
+                    "plus",
                     "hobby",
                     "professional",
                     "premium"
@@ -13225,6 +14092,7 @@
             "required": false,
             "schema": {
               "type": "integer",
+              "maximum": 2147483647,
               "minimum": 0,
               "description": "Number of raw mention rows to skip for offset-based pagination.",
               "examples": [
@@ -13297,7 +14165,7 @@
                 "schema": {
                   "type": "string"
                 },
-                "example": "X-API-Key, Authorization, Accept-Encoding"
+                "example": "X-API-Key, Authorization, X-Adanos-App-Account-Id, Accept-Encoding"
               },
               "X-RateLimit-Limit-Monthly": {
                 "description": "Monthly request quota for the authenticated account.",
@@ -13356,6 +14224,7 @@
                   "type": "string",
                   "enum": [
                     "free",
+                    "plus",
                     "hobby",
                     "professional",
                     "premium"
@@ -13635,6 +14504,7 @@
             "required": false,
             "schema": {
               "type": "integer",
+              "maximum": 2147483647,
               "minimum": 0,
               "description": "Number of items to skip for pagination",
               "default": 0,
@@ -13740,7 +14610,7 @@
                 "schema": {
                   "type": "string"
                 },
-                "example": "X-API-Key, Authorization, Accept-Encoding"
+                "example": "X-API-Key, Authorization, X-Adanos-App-Account-Id, Accept-Encoding"
               },
               "X-RateLimit-Limit-Monthly": {
                 "description": "Monthly request quota for the authenticated account.",
@@ -13799,6 +14669,7 @@
                   "type": "string",
                   "enum": [
                     "free",
+                    "plus",
                     "hobby",
                     "professional",
                     "premium"
@@ -13969,16 +14840,6 @@
                 }
               }
             }
-          },
-          "404": {
-            "description": "No trending stocks found",
-            "content": {
-              "application/json": {
-                "example": {
-                  "detail": "No trending stocks found."
-                }
-              }
-            }
           }
         },
         "x-codeSamples": [
@@ -14072,6 +14933,7 @@
             "required": false,
             "schema": {
               "type": "integer",
+              "maximum": 2147483647,
               "minimum": 0,
               "description": "Number of items to skip for pagination",
               "default": 0,
@@ -14161,7 +15023,7 @@
                 "schema": {
                   "type": "string"
                 },
-                "example": "X-API-Key, Authorization, Accept-Encoding"
+                "example": "X-API-Key, Authorization, X-Adanos-App-Account-Id, Accept-Encoding"
               },
               "X-RateLimit-Limit-Monthly": {
                 "description": "Monthly request quota for the authenticated account.",
@@ -14220,6 +15082,7 @@
                   "type": "string",
                   "enum": [
                     "free",
+                    "plus",
                     "hobby",
                     "professional",
                     "premium"
@@ -14390,16 +15253,6 @@
                 }
               }
             }
-          },
-          "404": {
-            "description": "No trending sectors found",
-            "content": {
-              "application/json": {
-                "example": {
-                  "detail": "No trending sectors found."
-                }
-              }
-            }
           }
         },
         "x-codeSamples": [
@@ -14493,6 +15346,7 @@
             "required": false,
             "schema": {
               "type": "integer",
+              "maximum": 2147483647,
               "minimum": 0,
               "description": "Number of items to skip for pagination",
               "default": 0,
@@ -14582,7 +15436,7 @@
                 "schema": {
                   "type": "string"
                 },
-                "example": "X-API-Key, Authorization, Accept-Encoding"
+                "example": "X-API-Key, Authorization, X-Adanos-App-Account-Id, Accept-Encoding"
               },
               "X-RateLimit-Limit-Monthly": {
                 "description": "Monthly request quota for the authenticated account.",
@@ -14641,6 +15495,7 @@
                   "type": "string",
                   "enum": [
                     "free",
+                    "plus",
                     "hobby",
                     "professional",
                     "premium"
@@ -14808,16 +15663,6 @@
                 },
                 "schema": {
                   "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "No trending countries found",
-            "content": {
-              "application/json": {
-                "example": {
-                  "detail": "No trending countries found."
                 }
               }
             }
@@ -14989,7 +15834,7 @@
                 "schema": {
                   "type": "string"
                 },
-                "example": "X-API-Key, Authorization, Accept-Encoding"
+                "example": "X-API-Key, Authorization, X-Adanos-App-Account-Id, Accept-Encoding"
               },
               "X-RateLimit-Limit-Monthly": {
                 "description": "Monthly request quota for the authenticated account.",
@@ -15048,6 +15893,7 @@
                   "type": "string",
                   "enum": [
                     "free",
+                    "plus",
                     "hobby",
                     "professional",
                     "premium"
@@ -15375,7 +16221,7 @@
                 "schema": {
                   "type": "string"
                 },
-                "example": "X-API-Key, Authorization, Accept-Encoding"
+                "example": "X-API-Key, Authorization, X-Adanos-App-Account-Id, Accept-Encoding"
               },
               "X-RateLimit-Limit-Monthly": {
                 "description": "Monthly request quota for the authenticated account.",
@@ -15434,6 +16280,7 @@
                   "type": "string",
                   "enum": [
                     "free",
+                    "plus",
                     "hobby",
                     "professional",
                     "premium"
@@ -15690,7 +16537,7 @@
                 "schema": {
                   "type": "string"
                 },
-                "example": "X-API-Key, Authorization, Accept-Encoding"
+                "example": "X-API-Key, Authorization, X-Adanos-App-Account-Id, Accept-Encoding"
               },
               "X-RateLimit-Limit-Monthly": {
                 "description": "Monthly request quota for the authenticated account.",
@@ -15749,6 +16596,7 @@
                   "type": "string",
                   "enum": [
                     "free",
+                    "plus",
                     "hobby",
                     "professional",
                     "premium"
@@ -16009,10 +16857,10 @@
             "schema": {
               "type": "string",
               "maxLength": 512,
-              "description": "Comma-separated News tickers. News company key: 1-32 ASCII letters/digits with an optional documented venue suffix, case-insensitive. Examples: BRK, EADSY, ABX.DE. Share classes (BRK.A, BRK.B, BRK-B), hyphens, ampersands, cashtags and unknown suffixes return 422. A documented suffix resolves only if assigned to that issuer; other well-formed keys return 404 on individual endpoints. One issuer is one time series; ETFs stay separate issuers. Venue suffixes: .AE, .AS, .AT, .AX, .BA, .BD, .BK, .BO, .BR, .CA, .CL, .CN, .CO, .DE, .DU, .F, .HA, .HE, .HK, .HM, .IC, .IR, .IS, .JK, .JO, .KL, .KQ, .KS, .KW, .L, .LS, .MC, .MI, .MU, .MX, .NE, .NS, .NZ, .OL, .PA, .PR, .PS, .QA, .RO, .SA, .SAU, .SG, .SI, .SN, .SS, .ST, .SW, .SZ, .T, .TA, .TO, .TW, .TWO, .V, .VI, .VN, .WA. Unknown keys, ambiguous keys and known companies without activity return zero-activity entries; Compare does not distinguish these states.",
+              "description": "Comma-separated News tickers. News company key: 1-32 ASCII letters/digits with an optional documented venue suffix, case-insensitive. Examples: BRK, EADSY, ABX.DE. Share classes (BRK.A, BRK.B, BRK-B), hyphens, ampersands, cashtags and unknown suffixes return 422. A documented suffix resolves only if assigned to that issuer; other well-formed keys return 404 on individual endpoints. One issuer is one time series; ETFs stay separate issuers. Venue suffixes: .AE, .AS, .AT, .AX, .BA, .BD, .BK, .BO, .BR, .CA, .CL, .CN, .CO, .DE, .DU, .F, .HA, .HE, .HK, .HM, .IC, .IR, .IS, .JK, .JO, .KL, .KQ, .KS, .KW, .L, .LS, .MC, .MI, .MU, .MX, .NE, .NS, .NZ, .OL, .PA, .PR, .PS, .QA, .RO, .SA, .SAU, .SG, .SI, .SN, .SS, .ST, .SW, .SZ, .T, .TA, .TO, .TW, .TWO, .V, .VI, .VN, .WA. Unknown keys, ambiguous keys and known companies without activity return zero-activity entries, as does an entry that is not a valid key; Compare does not distinguish these states.",
               "title": "Tickers"
             },
-            "description": "Comma-separated News tickers. News company key: 1-32 ASCII letters/digits with an optional documented venue suffix, case-insensitive. Examples: BRK, EADSY, ABX.DE. Share classes (BRK.A, BRK.B, BRK-B), hyphens, ampersands, cashtags and unknown suffixes return 422. A documented suffix resolves only if assigned to that issuer; other well-formed keys return 404 on individual endpoints. One issuer is one time series; ETFs stay separate issuers. Venue suffixes: .AE, .AS, .AT, .AX, .BA, .BD, .BK, .BO, .BR, .CA, .CL, .CN, .CO, .DE, .DU, .F, .HA, .HE, .HK, .HM, .IC, .IR, .IS, .JK, .JO, .KL, .KQ, .KS, .KW, .L, .LS, .MC, .MI, .MU, .MX, .NE, .NS, .NZ, .OL, .PA, .PR, .PS, .QA, .RO, .SA, .SAU, .SG, .SI, .SN, .SS, .ST, .SW, .SZ, .T, .TA, .TO, .TW, .TWO, .V, .VI, .VN, .WA. Unknown keys, ambiguous keys and known companies without activity return zero-activity entries; Compare does not distinguish these states."
+            "description": "Comma-separated News tickers. News company key: 1-32 ASCII letters/digits with an optional documented venue suffix, case-insensitive. Examples: BRK, EADSY, ABX.DE. Share classes (BRK.A, BRK.B, BRK-B), hyphens, ampersands, cashtags and unknown suffixes return 422. A documented suffix resolves only if assigned to that issuer; other well-formed keys return 404 on individual endpoints. One issuer is one time series; ETFs stay separate issuers. Venue suffixes: .AE, .AS, .AT, .AX, .BA, .BD, .BK, .BO, .BR, .CA, .CL, .CN, .CO, .DE, .DU, .F, .HA, .HE, .HK, .HM, .IC, .IR, .IS, .JK, .JO, .KL, .KQ, .KS, .KW, .L, .LS, .MC, .MI, .MU, .MX, .NE, .NS, .NZ, .OL, .PA, .PR, .PS, .QA, .RO, .SA, .SAU, .SG, .SI, .SN, .SS, .ST, .SW, .SZ, .T, .TA, .TO, .TW, .TWO, .V, .VI, .VN, .WA. Unknown keys, ambiguous keys and known companies without activity return zero-activity entries, as does an entry that is not a valid key; Compare does not distinguish these states."
           }
         ],
         "responses": {
@@ -16090,7 +16938,7 @@
                 "schema": {
                   "type": "string"
                 },
-                "example": "X-API-Key, Authorization, Accept-Encoding"
+                "example": "X-API-Key, Authorization, X-Adanos-App-Account-Id, Accept-Encoding"
               },
               "X-RateLimit-Limit-Monthly": {
                 "description": "Monthly request quota for the authenticated account.",
@@ -16149,6 +16997,7 @@
                   "type": "string",
                   "enum": [
                     "free",
+                    "plus",
                     "hobby",
                     "professional",
                     "premium"
@@ -16402,12 +17251,12 @@
             "required": true,
             "schema": {
               "type": "string",
-              "minLength": 2,
+              "minLength": 1,
               "maxLength": 100,
-              "description": "Search query (minimum 2 non-$ characters after trimming)",
+              "description": "Search query, at most 100 characters. A single non-$ character after trimming matches only an exact ticker or symbol; names, aliases and prefixes need 2 or more",
               "title": "Q"
             },
-            "description": "Search query (minimum 2 non-$ characters after trimming)"
+            "description": "Search query, at most 100 characters. A single non-$ character after trimming matches only an exact ticker or symbol; names, aliases and prefixes need 2 or more"
           },
           {
             "name": "limit",
@@ -16456,10 +17305,7 @@
                         "mentions": 342,
                         "buzz_score": 87.5,
                         "trend": "rising",
-                        "sentiment_score": 0.23,
-                        "bearish_pct": 18,
-                        "bullish_pct": 45,
-                        "source_count": 8
+                        "sentiment_score": 0.23
                       }
                     }
                   ]
@@ -16486,7 +17332,7 @@
                 "schema": {
                   "type": "string"
                 },
-                "example": "X-API-Key, Authorization, Accept-Encoding"
+                "example": "X-API-Key, Authorization, X-Adanos-App-Account-Id, Accept-Encoding"
               },
               "X-RateLimit-Limit-Monthly": {
                 "description": "Monthly request quota for the authenticated account.",
@@ -16545,6 +17391,7 @@
                   "type": "string",
                   "enum": [
                     "free",
+                    "plus",
                     "hobby",
                     "professional",
                     "premium"
@@ -16783,7 +17630,7 @@
                 "schema": {
                   "type": "string"
                 },
-                "example": "X-API-Key, Authorization, Accept-Encoding"
+                "example": "X-API-Key, Authorization, X-Adanos-App-Account-Id, Accept-Encoding"
               },
               "X-RateLimit-Limit-Monthly": {
                 "description": "Monthly request quota for the authenticated account.",
@@ -16842,6 +17689,7 @@
                   "type": "string",
                   "enum": [
                     "free",
+                    "plus",
                     "hobby",
                     "professional",
                     "premium"
@@ -17074,6 +17922,7 @@
             "required": false,
             "schema": {
               "type": "integer",
+              "maximum": 2147483647,
               "minimum": 0,
               "description": "Number of raw mention rows to skip for offset-based pagination.",
               "default": 0,
@@ -17131,7 +17980,7 @@
                 "schema": {
                   "type": "string"
                 },
-                "example": "X-API-Key, Authorization, Accept-Encoding"
+                "example": "X-API-Key, Authorization, X-Adanos-App-Account-Id, Accept-Encoding"
               },
               "X-RateLimit-Limit-Monthly": {
                 "description": "Monthly request quota for the authenticated account.",
@@ -17190,6 +18039,7 @@
                   "type": "string",
                   "enum": [
                     "free",
+                    "plus",
                     "hobby",
                     "professional",
                     "premium"
@@ -17416,7 +18266,7 @@
                 "example": {
                   "status": "healthy",
                   "service": "reddit-stocks",
-                  "version": "1.55.0",
+                  "version": "1.57.0",
                   "total_mentions": 12833,
                   "tickers_tracked": 65,
                   "scheduler": {
@@ -17485,7 +18335,7 @@
                 "example": {
                   "status": "healthy",
                   "service": "reddit-crypto",
-                  "version": "1.55.0",
+                  "version": "1.57.0",
                   "total_mentions": 18352,
                   "tokens_tracked": 142,
                   "scheduler": {
@@ -17555,7 +18405,7 @@
                 "example": {
                   "status": "healthy",
                   "service": "x-stocks",
-                  "version": "1.55.0",
+                  "version": "1.57.0",
                   "total_mentions": 15420,
                   "tickers_tracked": 247,
                   "scheduler": {
@@ -17624,7 +18474,7 @@
                 "example": {
                   "status": "healthy",
                   "service": "polymarket-stocks",
-                  "version": "1.55.0",
+                  "version": "1.57.0",
                   "total_mentions": 8421,
                   "tickers_tracked": 119,
                   "scheduler": {
@@ -17693,7 +18543,7 @@
                 "example": {
                   "status": "healthy",
                   "service": "reddit-stocks",
-                  "version": "1.55.0",
+                  "version": "1.57.0",
                   "total_mentions": 12833,
                   "tickers_tracked": 65,
                   "scheduler": {
@@ -17762,7 +18612,7 @@
                 "example": {
                   "status": "healthy",
                   "service": "adanos-api",
-                  "version": "1.55.0",
+                  "version": "1.57.0",
                   "summary": {
                     "total": 5,
                     "healthy": 5,
@@ -17773,27 +18623,27 @@
                     "news-stocks": {
                       "service": "news-stocks",
                       "status": "healthy",
-                      "version": "1.55.0"
+                      "version": "1.57.0"
                     },
                     "polymarket-stocks": {
                       "service": "polymarket-stocks",
                       "status": "healthy",
-                      "version": "1.55.0"
+                      "version": "1.57.0"
                     },
                     "reddit-crypto": {
                       "service": "reddit-crypto",
                       "status": "healthy",
-                      "version": "1.55.0"
+                      "version": "1.57.0"
                     },
                     "reddit-stocks": {
                       "service": "reddit-stocks",
                       "status": "healthy",
-                      "version": "1.55.0"
+                      "version": "1.57.0"
                     },
                     "x-stocks": {
                       "service": "x-stocks",
                       "status": "healthy",
-                      "version": "1.55.0"
+                      "version": "1.57.0"
                     }
                   }
                 }
@@ -17826,7 +18676,7 @@
                 "example": {
                   "status": "healthy",
                   "service": "adanos-api",
-                  "version": "1.55.0",
+                  "version": "1.57.0",
                   "summary": {
                     "total": 5,
                     "healthy": 5,
@@ -17837,27 +18687,27 @@
                     "news-stocks": {
                       "service": "news-stocks",
                       "status": "healthy",
-                      "version": "1.55.0"
+                      "version": "1.57.0"
                     },
                     "polymarket-stocks": {
                       "service": "polymarket-stocks",
                       "status": "healthy",
-                      "version": "1.55.0"
+                      "version": "1.57.0"
                     },
                     "reddit-crypto": {
                       "service": "reddit-crypto",
                       "status": "healthy",
-                      "version": "1.55.0"
+                      "version": "1.57.0"
                     },
                     "reddit-stocks": {
                       "service": "reddit-stocks",
                       "status": "healthy",
-                      "version": "1.55.0"
+                      "version": "1.57.0"
                     },
                     "x-stocks": {
                       "service": "x-stocks",
                       "status": "healthy",
-                      "version": "1.55.0"
+                      "version": "1.57.0"
                     }
                   }
                 }
@@ -18755,20 +19605,32 @@
             ],
             "title": "Version",
             "examples": [
-              "1.55.0"
+              "1.57.0"
             ]
           },
           "total_mentions": {
-            "type": "integer",
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Total Mentions",
-            "description": "Mentions observed in the most recent scrape cycle; returns 0 when scrape telemetry is unavailable.",
-            "default": 0
+            "description": "Mentions observed in the most recent scrape cycle. Null when the counters cannot be read; see scheduler.note."
           },
           "tokens_tracked": {
-            "type": "integer",
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Tokens Tracked",
-            "description": "Distinct symbols observed in the most recent scrape cycle; returns 0 when scrape telemetry is unavailable.",
-            "default": 0
+            "description": "Distinct symbols observed in the most recent scrape cycle. Null when the counters cannot be read; see scheduler.note."
           },
           "scheduler": {
             "anyOf": [
@@ -18802,7 +19664,7 @@
           {
             "status": "healthy",
             "service": "reddit-crypto",
-            "version": "1.55.0",
+            "version": "1.57.0",
             "total_mentions": 18352,
             "tokens_tracked": 142,
             "scheduler": {
@@ -18958,7 +19820,17 @@
             "type": "integer",
             "minimum": 0.0,
             "title": "Active Tickers",
-            "description": "Number of crypto symbols with activity in the selected period",
+            "description": "Deprecated alias of `active_symbols` (same value). Use `active_symbols`.",
+            "deprecated": true,
+            "examples": [
+              89
+            ]
+          },
+          "active_symbols": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Active Symbols",
+            "description": "Number of crypto symbols with activity in the selected period. Replaces the deprecated `active_tickers`, which carries the same value.",
             "examples": [
               89
             ]
@@ -18975,7 +19847,7 @@
               }
             ],
             "title": "Sentiment Score",
-            "description": "Service-wide average sentiment score across the selected period",
+            "description": "Service-wide average sentiment score across the selected period; null without a rated mention",
             "examples": [
               0.117
             ]
@@ -19011,21 +19883,35 @@
             ]
           },
           "bullish_pct": {
-            "type": "integer",
-            "maximum": 100.0,
-            "minimum": 0.0,
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 100.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Bullish Pct",
-            "description": "Bullish mention percentage",
+            "description": "Bullish mention percentage; null without a rated mention",
             "examples": [
               39
             ]
           },
           "bearish_pct": {
-            "type": "integer",
-            "maximum": 100.0,
-            "minimum": 0.0,
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 100.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Bearish Pct",
-            "description": "Bearish mention percentage",
+            "description": "Bearish mention percentage; null without a rated mention",
             "examples": [
               24
             ]
@@ -19066,6 +19952,7 @@
           "subreddit_count",
           "total_upvotes",
           "active_tickers",
+          "active_symbols",
           "positive_count",
           "negative_count",
           "neutral_count",
@@ -19083,6 +19970,7 @@
             "subreddit_count": 37,
             "total_upvotes": 41290,
             "active_tickers": 89,
+            "active_symbols": 89,
             "sentiment_score": 0.117,
             "positive_count": 2101,
             "negative_count": 1318,
@@ -19523,12 +20411,7 @@
                   "mentions": 287,
                   "buzz_score": 72.4,
                   "trend": "stable",
-                  "sentiment_score": 0.27,
-                  "bearish_pct": 19,
-                  "bullish_pct": 43,
-                  "subreddit_count": 9,
-                  "total_upvotes": 10422,
-                  "unique_posts": 73
+                  "sentiment_score": 0.27
                 }
               }
             ]
@@ -19740,6 +20623,145 @@
         ],
         "title": "CryptoSubredditCount",
         "description": "Subreddit contributor metrics for a crypto detail response."
+      },
+      "CryptoSubredditTokenDay": {
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date",
+            "title": "Date",
+            "description": "UTC day, YYYY-MM-DD",
+            "examples": [
+              "2026-11-25"
+            ]
+          },
+          "subreddit": {
+            "type": "string",
+            "title": "Subreddit",
+            "description": "Lowercase subreddit name without `r/`",
+            "examples": [
+              "wallstreetbets"
+            ]
+          },
+          "symbol": {
+            "type": "string",
+            "title": "Symbol",
+            "description": "Crypto token symbol",
+            "examples": [
+              "BTC"
+            ]
+          },
+          "mentions": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Mentions",
+            "description": "Total attributed mentions: explicit direct mentions plus inherited thread-context mentions",
+            "examples": [
+              14
+            ]
+          },
+          "explicit_mentions": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Explicit Mentions",
+            "description": "Direct mentions that name the asset in the post or comment text",
+            "examples": [
+              11
+            ]
+          },
+          "inherited_mentions": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Inherited Mentions",
+            "description": "Inherited thread-context mentions: replies that name no asset themselves and whose direct parent names only this asset",
+            "examples": [
+              3
+            ]
+          },
+          "unique_posts": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Unique Posts",
+            "description": "Distinct Reddit posts with these mentions",
+            "examples": [
+              6
+            ]
+          },
+          "sentiment_score": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1.0,
+                "minimum": -1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sentiment Score",
+            "description": "Average sentiment from -1.0 to +1.0; null when no mention has a score",
+            "examples": [
+              0.21
+            ]
+          },
+          "bullish_pct": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 100.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bullish Pct",
+            "description": "Percentage of bullish mentions; null without a rated mention",
+            "examples": [
+              43
+            ]
+          },
+          "bearish_pct": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 100.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bearish Pct",
+            "description": "Percentage of bearish mentions; null without a rated mention",
+            "examples": [
+              14
+            ]
+          },
+          "total_upvotes": {
+            "type": "integer",
+            "title": "Total Upvotes",
+            "description": "Net sum of upvotes (Reddit score) across these mentions; negative when downvotes prevail",
+            "examples": [
+              212
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "date",
+          "subreddit",
+          "symbol",
+          "mentions",
+          "explicit_mentions",
+          "inherited_mentions",
+          "unique_posts",
+          "bullish_pct",
+          "bearish_pct",
+          "total_upvotes"
+        ],
+        "title": "CryptoSubredditTokenDay",
+        "description": "Mentions of one asset in one subreddit on one UTC day."
       },
       "CryptoTokenSentiment": {
         "properties": {
@@ -20200,31 +21222,52 @@
             ]
           },
           "sentiment_score": {
-            "type": "number",
-            "maximum": 1.0,
-            "minimum": -1.0,
+            "anyOf": [
+              {
+                "type": "null"
+              },
+              {
+                "type": "number",
+                "maximum": 1.0,
+                "minimum": -1.0
+              }
+            ],
             "title": "Sentiment Score",
-            "description": "Average sentiment score",
+            "description": "Average sentiment score; null without a rated mention",
             "examples": [
               0.31
             ]
           },
           "bullish_pct": {
-            "type": "integer",
-            "maximum": 100.0,
-            "minimum": 0.0,
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 100.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Bullish Pct",
-            "description": "Bullish mention percentage",
+            "description": "Bullish mention percentage; null without a rated mention",
             "examples": [
               47
             ]
           },
           "bearish_pct": {
-            "type": "integer",
-            "maximum": 100.0,
-            "minimum": 0.0,
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 100.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Bearish Pct",
-            "description": "Bearish mention percentage",
+            "description": "Bearish mention percentage; null without a rated mention",
             "examples": [
               18
             ]
@@ -20487,23 +21530,35 @@
             "title": "Version",
             "description": "Service version",
             "examples": [
-              "1.55.0"
+              "1.57.0"
             ]
           },
           "total_mentions": {
-            "type": "integer",
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Total Mentions",
-            "description": "Mentions observed in the most recent scrape cycle; returns 0 when scrape telemetry is unavailable.",
-            "default": 0,
+            "description": "Mentions observed in the most recent scrape cycle. Null when the counters cannot be read; see scheduler.note.",
             "examples": [
               12833
             ]
           },
           "tickers_tracked": {
-            "type": "integer",
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Tickers Tracked",
-            "description": "Distinct tickers observed in the most recent scrape cycle; returns 0 when scrape telemetry is unavailable.",
-            "default": 0,
+            "description": "Distinct tickers observed in the most recent scrape cycle. Null when the counters cannot be read; see scheduler.note.",
             "examples": [
               65
             ]
@@ -20542,7 +21597,7 @@
           {
             "status": "healthy",
             "service": "reddit-stocks",
-            "version": "1.55.0",
+            "version": "1.57.0",
             "total_mentions": 12833,
             "tickers_tracked": 65,
             "scheduler": {
@@ -20606,7 +21661,7 @@
           "account_type": {
             "type": "string",
             "title": "Account Type",
-            "description": "User's account type (free, hobby, professional, premium)"
+            "description": "User's account type (free, plus, hobby, professional, premium)"
           }
         },
         "type": "object",
@@ -20999,7 +22054,7 @@
               }
             ],
             "title": "Sentiment Score",
-            "description": "Average sentiment (-1 to +1, null if no mentions)",
+            "description": "Average sentiment (-1 to +1, null without an assessed mention)",
             "examples": [
               0.23
             ]
@@ -21218,7 +22273,7 @@
               }
             ],
             "title": "Sentiment Score",
-            "description": "Service-wide average news sentiment score",
+            "description": "Service-wide average news sentiment score; null without a rated mention",
             "examples": [
               0.064
             ]
@@ -21227,7 +22282,7 @@
             "type": "integer",
             "minimum": 0.0,
             "title": "Positive Count",
-            "description": "Deprecated. Prefer bullish_pct with mentions for public analysis; retained for v1 compatibility.",
+            "description": "Deprecated. Prefer bullish_pct for public analysis; it is a share of assessed mentions, not of mentions. Retained for v1 compatibility.",
             "deprecated": true,
             "examples": [
               512
@@ -21237,7 +22292,7 @@
             "type": "integer",
             "minimum": 0.0,
             "title": "Negative Count",
-            "description": "Deprecated. Prefer bearish_pct with mentions for public analysis; retained for v1 compatibility.",
+            "description": "Deprecated. Prefer bearish_pct for public analysis; it is a share of assessed mentions, not of mentions. Retained for v1 compatibility.",
             "deprecated": true,
             "examples": [
               308
@@ -21247,28 +22302,42 @@
             "type": "integer",
             "minimum": 0.0,
             "title": "Neutral Count",
-            "description": "Deprecated. Prefer bullish_pct, bearish_pct and mentions for public analysis; retained for v1 compatibility.",
+            "description": "Deprecated. Prefer bullish_pct and bearish_pct for public analysis; they are shares of assessed mentions, not of mentions. Retained for v1 compatibility.",
             "deprecated": true,
             "examples": [
               478
             ]
           },
           "bullish_pct": {
-            "type": "integer",
-            "maximum": 100.0,
-            "minimum": 0.0,
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 100.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Bullish Pct",
-            "description": "Bullish news mention percentage",
+            "description": "Bullish news mention percentage; null without a rated mention",
             "examples": [
               39
             ]
           },
           "bearish_pct": {
-            "type": "integer",
-            "maximum": 100.0,
-            "minimum": 0.0,
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 100.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Bearish Pct",
-            "description": "Bearish news mention percentage",
+            "description": "Bearish news mention percentage; null without a rated mention",
             "examples": [
               24
             ]
@@ -21477,7 +22546,7 @@
               }
             ],
             "title": "Sentiment Score",
-            "description": "Sentiment score (-1 to +1)",
+            "description": "Sentiment score (-1 to +1); null for a mention without target evidence, which is not assessed",
             "examples": [
               0.21
             ]
@@ -21492,7 +22561,7 @@
               }
             ],
             "title": "Sentiment Label",
-            "description": "Sentiment label (positive/negative/neutral)",
+            "description": "Sentiment label (positive/negative/neutral); null for a mention that is not assessed",
             "examples": [
               "positive"
             ]
@@ -21641,10 +22710,7 @@
                   "mentions": 342,
                   "buzz_score": 87.5,
                   "trend": "rising",
-                  "sentiment_score": 0.23,
-                  "bearish_pct": 18,
-                  "bullish_pct": 45,
-                  "source_count": 8
+                  "sentiment_score": 0.23
                 }
               }
             ]
@@ -22058,7 +23124,7 @@
               }
             ],
             "title": "Positive Count",
-            "description": "Deprecated. Prefer bullish_pct with mentions for public analysis; retained for v1 compatibility.",
+            "description": "Deprecated. Prefer bullish_pct for public analysis; it is a share of assessed mentions, not of mentions. Retained for v1 compatibility.",
             "deprecated": true,
             "examples": [
               154
@@ -22074,7 +23140,7 @@
               }
             ],
             "title": "Negative Count",
-            "description": "Deprecated. Prefer bearish_pct with mentions for public analysis; retained for v1 compatibility.",
+            "description": "Deprecated. Prefer bearish_pct for public analysis; it is a share of assessed mentions, not of mentions. Retained for v1 compatibility.",
             "deprecated": true,
             "examples": [
               62
@@ -22090,7 +23156,7 @@
               }
             ],
             "title": "Neutral Count",
-            "description": "Deprecated. Prefer bullish_pct, bearish_pct and mentions for public analysis; retained for v1 compatibility.",
+            "description": "Deprecated. Prefer bullish_pct and bearish_pct for public analysis; they are shares of assessed mentions, not of mentions. Retained for v1 compatibility.",
             "deprecated": true,
             "examples": [
               126
@@ -22299,19 +23365,33 @@
             ]
           },
           "sentiment_score": {
-            "type": "number",
-            "maximum": 1.0,
-            "minimum": -1.0,
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1.0,
+                "minimum": -1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Sentiment Score",
-            "description": "Sentiment score (-1 to +1)",
+            "description": "Sentiment score (-1 to +1); null when the article names the company without assessing it",
             "examples": [
               0.73
             ]
           },
           "sentiment_label": {
-            "type": "string",
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Sentiment Label",
-            "description": "Sentiment label (positive/negative/neutral)",
+            "description": "Sentiment label (positive/negative/neutral); null when the article names the company without assessing it",
             "examples": [
               "positive"
             ]
@@ -22394,31 +23474,52 @@
             ]
           },
           "sentiment_score": {
-            "type": "number",
-            "maximum": 1.0,
-            "minimum": -1.0,
+            "anyOf": [
+              {
+                "type": "null"
+              },
+              {
+                "type": "number",
+                "maximum": 1.0,
+                "minimum": -1.0
+              }
+            ],
             "title": "Sentiment Score",
-            "description": "Weighted average sentiment (-1 bearish to +1 bullish)",
+            "description": "Weighted average sentiment (-1 bearish to +1 bullish); null without a rated mention",
             "examples": [
               0.28
             ]
           },
           "bullish_pct": {
-            "type": "integer",
-            "maximum": 100.0,
-            "minimum": 0.0,
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 100.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Bullish Pct",
-            "description": "Percentage of bullish mentions",
+            "description": "Percentage of bullish mentions; null without a rated mention",
             "examples": [
               54
             ]
           },
           "bearish_pct": {
-            "type": "integer",
-            "maximum": 100.0,
-            "minimum": 0.0,
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 100.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Bearish Pct",
-            "description": "Percentage of bearish mentions",
+            "description": "Percentage of bearish mentions; null without a rated mention",
             "examples": [
               22
             ]
@@ -22565,31 +23666,52 @@
             ]
           },
           "sentiment_score": {
-            "type": "number",
-            "maximum": 1.0,
-            "minimum": -1.0,
+            "anyOf": [
+              {
+                "type": "null"
+              },
+              {
+                "type": "number",
+                "maximum": 1.0,
+                "minimum": -1.0
+              }
+            ],
             "title": "Sentiment Score",
-            "description": "Weighted average sentiment (-1 bearish to +1 bullish)",
+            "description": "Weighted average sentiment (-1 bearish to +1 bullish); null without a rated mention",
             "examples": [
               0.28
             ]
           },
           "bullish_pct": {
-            "type": "integer",
-            "maximum": 100.0,
-            "minimum": 0.0,
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 100.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Bullish Pct",
-            "description": "Percentage of bullish mentions",
+            "description": "Percentage of bullish mentions; null without a rated mention",
             "examples": [
               54
             ]
           },
           "bearish_pct": {
-            "type": "integer",
-            "maximum": 100.0,
-            "minimum": 0.0,
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 100.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Bearish Pct",
-            "description": "Percentage of bearish mentions",
+            "description": "Percentage of bearish mentions; null without a rated mention",
             "examples": [
               22
             ]
@@ -22751,31 +23873,52 @@
             ]
           },
           "sentiment_score": {
-            "type": "number",
-            "maximum": 1.0,
-            "minimum": -1.0,
+            "anyOf": [
+              {
+                "type": "null"
+              },
+              {
+                "type": "number",
+                "maximum": 1.0,
+                "minimum": -1.0
+              }
+            ],
             "title": "Sentiment Score",
-            "description": "Average sentiment score (-1 bearish to +1 bullish)",
+            "description": "Average sentiment score (-1 bearish to +1 bullish); null without a rated mention",
             "examples": [
               0.23
             ]
           },
           "bullish_pct": {
-            "type": "integer",
-            "maximum": 100.0,
-            "minimum": 0.0,
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 100.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Bullish Pct",
-            "description": "Percentage of bullish mentions",
+            "description": "Percentage of bullish mentions; null without a rated mention",
             "examples": [
               45
             ]
           },
           "bearish_pct": {
-            "type": "integer",
-            "maximum": 100.0,
-            "minimum": 0.0,
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 100.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Bearish Pct",
-            "description": "Percentage of bearish mentions",
+            "description": "Percentage of bearish mentions; null without a rated mention",
             "examples": [
               18
             ]
@@ -23160,20 +24303,34 @@
             "title": "Version",
             "description": "API version",
             "examples": [
-              "1.55.0"
+              "1.57.0"
             ]
           },
           "total_mentions": {
-            "type": "integer",
-            "minimum": 0.0,
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Total Mentions",
-            "description": "Mentions observed in the most recent scrape cycle; returns 0 when scrape telemetry is unavailable."
+            "description": "Mentions observed in the most recent scrape cycle. Null when the counters cannot be read; see scheduler.note."
           },
           "tickers_tracked": {
-            "type": "integer",
-            "minimum": 0.0,
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Tickers Tracked",
-            "description": "Distinct tickers observed in the most recent scrape cycle; returns 0 when scrape telemetry is unavailable."
+            "description": "Distinct tickers observed in the most recent scrape cycle. Null when the counters cannot be read; see scheduler.note."
           },
           "scheduler": {
             "anyOf": [
@@ -23203,9 +24360,7 @@
         "required": [
           "status",
           "service",
-          "version",
-          "total_mentions",
-          "tickers_tracked"
+          "version"
         ],
         "title": "PolymarketHealthResponse",
         "description": "Polymarket health response.",
@@ -23213,7 +24368,7 @@
           {
             "status": "healthy",
             "service": "polymarket-stocks",
-            "version": "1.55.0",
+            "version": "1.57.0",
             "total_mentions": 8421,
             "tickers_tracked": 119,
             "scheduler": {
@@ -24117,13 +25272,7 @@
                   "trade_count": 14,
                   "buzz_score": 71.4,
                   "trend": "rising",
-                  "sentiment_score": 0.34,
-                  "bearish_pct": 33,
-                  "bullish_pct": 67,
-                  "current_market_count": 12,
-                  "market_count": 27,
-                  "total_liquidity": 94750.0,
-                  "unique_traders": 119
+                  "sentiment_score": 0.34
                 }
               }
             ]
@@ -24158,7 +25307,7 @@
               }
             ],
             "title": "Type",
-            "description": "Instrument Graph asset type: Stock or ETF",
+            "description": "Instrument Graph asset type: Stock or ETF; Stock when the Graph holds none",
             "examples": [
               "Stock"
             ]
@@ -24173,7 +25322,7 @@
               }
             ],
             "title": "Exchange",
-            "description": "Exchange of the key's primary listing",
+            "description": "Exchange of the key's primary listing; Unknown when the Graph holds none",
             "examples": [
               "NASDAQ"
             ]
@@ -25834,7 +26983,7 @@
               }
             ],
             "title": "Sentiment Score",
-            "description": "Service-wide average sentiment score across all qualifying mentions in the selected period",
+            "description": "Service-wide average sentiment score across all qualifying mentions in the selected period; null without a rated mention",
             "examples": [
               0.045
             ]
@@ -25870,21 +27019,35 @@
             ]
           },
           "bullish_pct": {
-            "type": "integer",
-            "maximum": 100.0,
-            "minimum": 0.0,
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 100.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Bullish Pct",
-            "description": "Bullish mention percentage",
+            "description": "Bullish mention percentage; null without a rated mention",
             "examples": [
               36
             ]
           },
           "bearish_pct": {
-            "type": "integer",
-            "maximum": 100.0,
-            "minimum": 0.0,
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 100.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Bearish Pct",
-            "description": "Bearish mention percentage",
+            "description": "Bearish mention percentage; null without a rated mention",
             "examples": [
               25
             ]
@@ -26243,6 +27406,145 @@
           }
         ]
       },
+      "RedditSubredditTickerDay": {
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date",
+            "title": "Date",
+            "description": "UTC day, YYYY-MM-DD",
+            "examples": [
+              "2026-11-25"
+            ]
+          },
+          "subreddit": {
+            "type": "string",
+            "title": "Subreddit",
+            "description": "Lowercase subreddit name without `r/`",
+            "examples": [
+              "wallstreetbets"
+            ]
+          },
+          "ticker": {
+            "type": "string",
+            "title": "Ticker",
+            "description": "Stock ticker symbol",
+            "examples": [
+              "AAPL"
+            ]
+          },
+          "mentions": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Mentions",
+            "description": "Total attributed mentions: explicit direct mentions plus inherited thread-context mentions",
+            "examples": [
+              14
+            ]
+          },
+          "explicit_mentions": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Explicit Mentions",
+            "description": "Direct mentions that name the asset in the post or comment text",
+            "examples": [
+              11
+            ]
+          },
+          "inherited_mentions": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Inherited Mentions",
+            "description": "Inherited thread-context mentions: replies that name no asset themselves and whose direct parent names only this asset",
+            "examples": [
+              3
+            ]
+          },
+          "unique_posts": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Unique Posts",
+            "description": "Distinct Reddit posts with these mentions",
+            "examples": [
+              6
+            ]
+          },
+          "sentiment_score": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1.0,
+                "minimum": -1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sentiment Score",
+            "description": "Average sentiment from -1.0 to +1.0; null when no mention has a score",
+            "examples": [
+              0.21
+            ]
+          },
+          "bullish_pct": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 100.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bullish Pct",
+            "description": "Percentage of bullish mentions; null without a rated mention",
+            "examples": [
+              43
+            ]
+          },
+          "bearish_pct": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 100.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bearish Pct",
+            "description": "Percentage of bearish mentions; null without a rated mention",
+            "examples": [
+              14
+            ]
+          },
+          "total_upvotes": {
+            "type": "integer",
+            "title": "Total Upvotes",
+            "description": "Net sum of upvotes (Reddit score) across these mentions; negative when downvotes prevail",
+            "examples": [
+              212
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "date",
+          "subreddit",
+          "ticker",
+          "mentions",
+          "explicit_mentions",
+          "inherited_mentions",
+          "unique_posts",
+          "bullish_pct",
+          "bearish_pct",
+          "total_upvotes"
+        ],
+        "title": "RedditSubredditTickerDay",
+        "description": "Mentions of one asset in one subreddit on one UTC day."
+      },
       "RootHealthResponse": {
         "properties": {
           "status": {
@@ -26268,7 +27570,7 @@
             "title": "Version",
             "description": "Service version",
             "examples": [
-              "1.55.0"
+              "1.57.0"
             ]
           },
           "summary": {
@@ -26298,7 +27600,7 @@
           {
             "status": "healthy",
             "service": "adanos-api",
-            "version": "1.55.0",
+            "version": "1.57.0",
             "summary": {
               "total": 5,
               "healthy": 5,
@@ -26309,27 +27611,27 @@
               "news-stocks": {
                 "service": "news-stocks",
                 "status": "healthy",
-                "version": "1.55.0"
+                "version": "1.57.0"
               },
               "polymarket-stocks": {
                 "service": "polymarket-stocks",
                 "status": "healthy",
-                "version": "1.55.0"
+                "version": "1.57.0"
               },
               "reddit-crypto": {
                 "service": "reddit-crypto",
                 "status": "healthy",
-                "version": "1.55.0"
+                "version": "1.57.0"
               },
               "reddit-stocks": {
                 "service": "reddit-stocks",
                 "status": "healthy",
-                "version": "1.55.0"
+                "version": "1.57.0"
               },
               "x-stocks": {
                 "service": "x-stocks",
                 "status": "healthy",
-                "version": "1.55.0"
+                "version": "1.57.0"
               }
             }
           }
@@ -26509,12 +27811,7 @@
                   "mentions": 342,
                   "buzz_score": 87.5,
                   "trend": "rising",
-                  "sentiment_score": 0.23,
-                  "bearish_pct": 18,
-                  "bullish_pct": 45,
-                  "subreddit_count": 8,
-                  "total_upvotes": 15234,
-                  "unique_posts": 45
+                  "sentiment_score": 0.23
                 }
               }
             ]
@@ -27565,31 +28862,52 @@
             ]
           },
           "sentiment_score": {
-            "type": "number",
-            "maximum": 1.0,
-            "minimum": -1.0,
+            "anyOf": [
+              {
+                "type": "null"
+              },
+              {
+                "type": "number",
+                "maximum": 1.0,
+                "minimum": -1.0
+              }
+            ],
             "title": "Sentiment Score",
-            "description": "Weighted average sentiment (-1 bearish to +1 bullish)",
+            "description": "Weighted average sentiment (-1 bearish to +1 bullish); null without a rated mention",
             "examples": [
               0.28
             ]
           },
           "bullish_pct": {
-            "type": "integer",
-            "maximum": 100.0,
-            "minimum": 0.0,
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 100.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Bullish Pct",
-            "description": "Percentage of sentiment-labeled mentions that are bullish",
+            "description": "Percentage of sentiment-labeled mentions that are bullish; null without a rated mention",
             "examples": [
               54
             ]
           },
           "bearish_pct": {
-            "type": "integer",
-            "maximum": 100.0,
-            "minimum": 0.0,
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 100.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Bearish Pct",
-            "description": "Percentage of sentiment-labeled mentions that are bearish",
+            "description": "Percentage of sentiment-labeled mentions that are bearish; null without a rated mention",
             "examples": [
               22
             ]
@@ -27746,31 +29064,52 @@
             ]
           },
           "sentiment_score": {
-            "type": "number",
-            "maximum": 1.0,
-            "minimum": -1.0,
+            "anyOf": [
+              {
+                "type": "null"
+              },
+              {
+                "type": "number",
+                "maximum": 1.0,
+                "minimum": -1.0
+              }
+            ],
             "title": "Sentiment Score",
-            "description": "Weighted average sentiment (-1 bearish to +1 bullish)",
+            "description": "Weighted average sentiment (-1 bearish to +1 bullish); null without a rated mention",
             "examples": [
               0.28
             ]
           },
           "bullish_pct": {
-            "type": "integer",
-            "maximum": 100.0,
-            "minimum": 0.0,
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 100.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Bullish Pct",
-            "description": "Percentage of sentiment-labeled mentions that are bullish",
+            "description": "Percentage of sentiment-labeled mentions that are bullish; null without a rated mention",
             "examples": [
               54
             ]
           },
           "bearish_pct": {
-            "type": "integer",
-            "maximum": 100.0,
-            "minimum": 0.0,
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 100.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Bearish Pct",
-            "description": "Percentage of sentiment-labeled mentions that are bearish",
+            "description": "Percentage of sentiment-labeled mentions that are bearish; null without a rated mention",
             "examples": [
               22
             ]
@@ -27950,31 +29289,52 @@
             ]
           },
           "sentiment_score": {
-            "type": "number",
-            "maximum": 1.0,
-            "minimum": -1.0,
+            "anyOf": [
+              {
+                "type": "null"
+              },
+              {
+                "type": "number",
+                "maximum": 1.0,
+                "minimum": -1.0
+              }
+            ],
             "title": "Sentiment Score",
-            "description": "Average sentiment score (-1 bearish to +1 bullish)",
+            "description": "Average sentiment score (-1 bearish to +1 bullish); null without a rated mention",
             "examples": [
               0.23
             ]
           },
           "bullish_pct": {
-            "type": "integer",
-            "maximum": 100.0,
-            "minimum": 0.0,
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 100.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Bullish Pct",
-            "description": "Percentage of bullish mentions",
+            "description": "Percentage of bullish mentions; null without a rated mention",
             "examples": [
               45
             ]
           },
           "bearish_pct": {
-            "type": "integer",
-            "maximum": 100.0,
-            "minimum": 0.0,
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 100.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Bearish Pct",
-            "description": "Percentage of bearish mentions",
+            "description": "Percentage of bearish mentions; null without a rated mention",
             "examples": [
               18
             ]
@@ -28169,6 +29529,7 @@
                 "trend": "rising",
                 "mentions": 156,
                 "unique_tweets": 42,
+                "unique_authors": 31,
                 "sentiment_score": 0.35,
                 "bullish_pct": 45,
                 "bearish_pct": 12,
@@ -28265,6 +29626,16 @@
             "description": "Number of unique tweets mentioning this ticker (distinct tweet_id)",
             "examples": [
               42
+            ]
+          },
+          "unique_authors": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Unique Authors",
+            "description": "Exact number of distinct authors of the ticker's mentions across the selected UTC period",
+            "default": 0,
+            "examples": [
+              31
             ]
           },
           "sentiment_score": {
@@ -28476,21 +29847,35 @@
             "title": "Version",
             "description": "Current API version",
             "examples": [
-              "1.55.0"
+              "1.57.0"
             ]
           },
           "total_mentions": {
-            "type": "integer",
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Total Mentions",
-            "description": "Mentions observed in the most recent scrape cycle; returns 0 when scrape telemetry is unavailable.",
+            "description": "Mentions observed in the most recent scrape cycle. Null when the counters cannot be read; see scheduler.note.",
             "examples": [
               15420
             ]
           },
           "tickers_tracked": {
-            "type": "integer",
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Tickers Tracked",
-            "description": "Distinct tickers observed in the most recent scrape cycle; returns 0 when scrape telemetry is unavailable.",
+            "description": "Distinct tickers observed in the most recent scrape cycle. Null when the counters cannot be read; see scheduler.note.",
             "examples": [
               247
             ]
@@ -28523,9 +29908,7 @@
         "required": [
           "status",
           "service",
-          "version",
-          "total_mentions",
-          "tickers_tracked"
+          "version"
         ],
         "title": "XHealthResponse",
         "description": "X/Twitter service health status - aligned with Reddit health response.",
@@ -28533,7 +29916,7 @@
           {
             "status": "healthy",
             "service": "x-stocks",
-            "version": "1.55.0",
+            "version": "1.57.0",
             "total_mentions": 15420,
             "tickers_tracked": 247,
             "scheduler": {
@@ -28741,21 +30124,35 @@
             ]
           },
           "bullish_pct": {
-            "type": "integer",
-            "maximum": 100.0,
-            "minimum": 0.0,
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 100.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Bullish Pct",
-            "description": "Bullish tweet percentage",
+            "description": "Bullish tweet percentage; null when there are no mentions",
             "examples": [
               42
             ]
           },
           "bearish_pct": {
-            "type": "integer",
-            "maximum": 100.0,
-            "minimum": 0.0,
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 100.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Bearish Pct",
-            "description": "Bearish tweet percentage",
+            "description": "Bearish tweet percentage; null when there are no mentions",
             "examples": [
               26
             ]
@@ -29567,6 +30964,22 @@
             "title": "Unique Tweets",
             "description": "Number of unique tweets (distinct tweet_id)"
           },
+          "unique_authors": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unique Authors",
+            "description": "Exact number of distinct authors of the ticker's mentions across the selected UTC period",
+            "examples": [
+              31
+            ]
+          },
           "trend": {
             "anyOf": [
               {
@@ -29697,6 +31110,7 @@
             "sentiment_score": 0.35,
             "total_upvotes": 2847,
             "unique_tweets": 42,
+            "unique_authors": 31,
             "trend": "rising",
             "bullish_pct": 45,
             "bearish_pct": 12,
@@ -30514,6 +31928,22 @@
               42
             ]
           },
+          "unique_authors": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unique Authors",
+            "description": "Exact number of distinct authors of the ticker's mentions across the selected UTC period",
+            "examples": [
+              31
+            ]
+          },
           "trend_history": {
             "items": {
               "type": "number"
@@ -30555,6 +31985,7 @@
             "bearish_pct": 12,
             "total_upvotes": 2847,
             "unique_tweets": 42,
+            "unique_authors": 31,
             "trend_history": [
               45.2,
               48.1,

@@ -1,6 +1,6 @@
 # Adanos Go SDK
 
-Go client for the [Adanos Market Sentiment API](https://api.adanos.com/docs), generated from API **1.55.0**.
+Go client for the [Adanos Market Sentiment API](https://api.adanos.com/docs), generated from API **1.57.0**.
 Version **1.0.1** covers all 53 operations and 113 schemas exposed by the API contract.
 The SDK requires Go 1.26 or newer and uses only the Go standard library.
 
@@ -167,6 +167,23 @@ The three mixed error unions use `json.RawMessage`. Dynamic values inside root h
 also use `json.RawMessage`, which preserves large integers. Successful responses accept unknown fields
 for forward compatibility. The decoder checks JSON syntax and declared scalar types, without validating
 every required field or business constraint.
+
+## Reddit subreddit history
+
+Each result represents one asset in one subreddit on one UTC day. Pass up to 25 comma-separated subreddit names. Use `limit` and `offset` to page through rows ordered by date, subreddit and asset. History before the first available UTC day returns HTTP 422.
+
+```go
+stocks, err := client.Reddit().TrendingSubredditTickers(ctx, &adanos.SubredditTrendingOptions{
+    From: new("2026-12-05"), To: new("2026-12-05"), Subreddits: new("wallstreetbets"), Limit: new(10),
+})
+// Use client.Crypto().TrendingSubredditTokens with the same option type for crypto.
+```
+
+## API 1.57.0 behavior
+
+API 1.57.0 reports Buzz independently of sentiment. Compare Buzz within the same API version. Stored daily values can still use the earlier formula. Trending without qualifying rows returns an empty list. A null sentiment score or share means the API has no rating for that result. News can also return null scores and labels for individual mentions. Health counters can be null. X exposes `unique_authors` on trending, detail and compare. On Reddit Crypto `/market-sentiment`, read `active_symbols` for the number of active symbols. The deprecated `active_tickers` alias stays in the response with the same value.
+
+Search accepts 1 to 100 characters and matches single characters against exact symbols only. The maximum pagination offset is 2,147,483,647. Raw mentions return HTTP 404 for unsupported Reddit or X assets. For temporary lookup failures, handle HTTP 503. News and Polymarket Compare return a zero-activity row for an invalid entry and accept cashtags.
 
 ## Develop and regenerate
 
