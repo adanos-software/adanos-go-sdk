@@ -1,9 +1,10 @@
 {
   "api_version": "1.57.0",
-  "source_url": "https://api.adanos.com/openapi.json",
-  "retrieved_at_utc": "2026-12-06T18:55:51.614755+00:00",
-  "sha256": "4eed8c8958f182dce935c842ece75744715769c5e3d6cac9df507a0f33a447c8",
-  "source_sha256": "755aadd15ad48cbfc85ca4a01c4e0beb2e5b2b67b10d5f775d9a039b8da6aa16",
+  "source_url": "https://github.com/adanos-software/api.adanos.org/tree/a5c78d8a6d95707ea6d61505c54c59b9094dc73a",
+  "source_commit": "a5c78d8a6d95707ea6d61505c54c59b9094dc73a",
+  "generated_at_utc": "2026-12-06T19:16:10.019591+00:00",
+  "sha256": "52defb640f48ceb03a6558f2c31558358605fdd9625374e3e57e51e12de717e9",
+  "source_sha256": "bd30e1b4e62275976810e845acf3e465ed221982a34363c8e9f776549bd295c2",
   "transformations": [
     {
       "json_pointer": "/components/securitySchemes/ApiKeyAuth/description",

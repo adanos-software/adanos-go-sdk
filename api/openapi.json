@@ -19820,7 +19820,8 @@
             "type": "integer",
             "minimum": 0.0,
             "title": "Active Tickers",
-            "description": "Number of crypto symbols with activity in the selected period. Same value as `active_symbols`, kept under its original name.",
+            "description": "Deprecated alias of `active_symbols` (same value). Use `active_symbols`.",
+            "deprecated": true,
             "examples": [
               89
             ]
@@ -19829,7 +19830,7 @@
             "type": "integer",
             "minimum": 0.0,
             "title": "Active Symbols",
-            "description": "Number of crypto symbols with activity in the selected period. Same value as `active_tickers`.",
+            "description": "Number of crypto symbols with activity in the selected period. Replaces the deprecated `active_tickers`, which carries the same value.",
             "examples": [
               89
             ]

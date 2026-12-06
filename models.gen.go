@@ -1,4 +1,4 @@
-// Code generated from API 1.57.0, SHA-256 4eed8c8958f182dce935c842ece75744715769c5e3d6cac9df507a0f33a447c8; DO NOT EDIT.
+// Code generated from API 1.57.0, SHA-256 52defb640f48ceb03a6558f2c31558358605fdd9625374e3e57e51e12de717e9; DO NOT EDIT.
 
 package adanos
 
@@ -131,9 +131,10 @@ type CryptoMarketSentimentDriver struct {
 
 // CryptoMarketSentimentResponse: Service-level Reddit Crypto market sentiment across all tracked assets.
 type CryptoMarketSentimentResponse struct {
-	// ActiveSymbols: Number of crypto symbols with activity in the selected period. Same value as `active_tickers`.
+	// ActiveSymbols: Number of crypto symbols with activity in the selected period. Replaces the deprecated `active_tickers`, which carries the same value.
 	ActiveSymbols int64 `json:"active_symbols"`
-	// ActiveTickers: Number of crypto symbols with activity in the selected period. Same value as `active_symbols`, kept under its original name.
+	// ActiveTickers: Deprecated alias of `active_symbols` (same value). Use `active_symbols`.
+	// Deprecated: Retained for API compatibility.
 	ActiveTickers int64 `json:"active_tickers"`
 	// BearishPct: Bearish mention percentage; null without a rated mention
 	BearishPct *int64 `json:"bearish_pct"`

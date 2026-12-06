@@ -56,7 +56,7 @@ func operationCases() []operationCase {
 		{name: "Crypto.Compare", method: "GET", template: "/reddit/crypto/v1/compare", path: "/reddit/crypto/v1/compare", fixture: `{"period_days":23}`, field: "period_days", want: float64(23), query: url.Values{"from": {"2026-10-01"}, "to": {"2026-10-13"}, "days": {"7"}, "symbols": {"btc,ETH"}}, call: func(ctx context.Context, c *adanos.Client) (any, error) {
 			return c.Crypto().Compare(ctx, []string{"btc", "ETH"}, &adanos.PeriodOptions{From: new("2026-10-01"), To: new("2026-10-13"), Days: new(7)})
 		}},
-		{name: "Crypto.MarketSentiment", method: "GET", template: "/reddit/crypto/v1/market-sentiment", path: "/reddit/crypto/v1/market-sentiment", fixture: `{"mentions":23}`, field: "mentions", want: float64(23), query: url.Values{"from": {"2026-10-01"}, "to": {"2026-10-13"}, "days": {"7"}}, call: func(ctx context.Context, c *adanos.Client) (any, error) {
+		{name: "Crypto.MarketSentiment", method: "GET", template: "/reddit/crypto/v1/market-sentiment", path: "/reddit/crypto/v1/market-sentiment", fixture: `{"active_symbols":23,"active_tickers":23}`, field: "active_symbols", want: float64(23), query: url.Values{"from": {"2026-10-01"}, "to": {"2026-10-13"}, "days": {"7"}}, call: func(ctx context.Context, c *adanos.Client) (any, error) {
 			return c.Crypto().MarketSentiment(ctx, &adanos.PeriodOptions{From: new("2026-10-01"), To: new("2026-10-13"), Days: new(7)})
 		}},
 		{name: "Crypto.Stats", method: "GET", template: "/reddit/crypto/v1/stats", path: "/reddit/crypto/v1/stats", fixture: `{"total_mentions":23}`, field: "total_mentions", want: float64(23), query: url.Values{}, call: func(ctx context.Context, c *adanos.Client) (any, error) { return c.Crypto().Stats(ctx) }},
