@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 1.1.0 - 2026-12-06
+
+- Add daily subreddit history for Reddit Stocks and Reddit Crypto. Cover all 55 operations in API 1.57.0.
+- Expose X `UniqueAuthors` and Reddit Crypto `ActiveSymbols`. The deprecated Crypto `ActiveTickers` alias stays available.
+- Check newly nullable fields for `nil` before dereferencing them. For example, `TrendingStock.SentimentScore` and `NewsTopMention.SentimentLabel` now use pointers.
+
 ## 1.0.1 - 2026-11-16
 
 - Refresh the frozen OpenAPI contract and generated model documentation for API 1.55.0.
