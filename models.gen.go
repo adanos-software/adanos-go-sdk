@@ -1,2193 +1,2233 @@
-// Code generated from API 1.57.0, SHA-256 52defb640f48ceb03a6558f2c31558358605fdd9625374e3e57e51e12de717e9; DO NOT EDIT.
+// Code generated from API 1.58.2, SHA-256 ad7ba0af9d894ca19d8f3b0297f24109598921de9bcba92abc154002bf8b70df; DO NOT EDIT.
 
 package adanos
 
 import "encoding/json"
 
-// CompareLimitError: Error response for compare item-count violations (HTTP 400).
+// CompareLimitError: Error `400` for a compare request with no entry or more than 10.
 type CompareLimitError struct {
-	// Detail: Structured error details
+	// Detail: Error details.
 	Detail CompareLimitErrorDetail `json:"detail"`
 }
 
-// CompareLimitErrorDetail: Structured error detail for compare item-count violations.
+// CompareLimitErrorDetail: Details of a compare request with no entry or more than 10.
 type CompareLimitErrorDetail struct {
-	// Error: Machine-readable error code
+	// Error: Short name of the error, such as `too_many_tickers`.
 	Error string `json:"error"`
-	// ItemName: Compared item type, such as ticker or symbol
+	// ItemName: Kind of entry: `ticker` or `symbol`.
 	ItemName string `json:"item_name"`
-	// MaxItems: Maximum accepted compare items
+	// MaxItems: Maximum number of entries that a compare request accepts.
 	MaxItems int64 `json:"max_items"`
-	// Message: Human-readable error message
+	// Message: Error message.
 	Message string `json:"message"`
 }
 
-// CompareResponse: Comparison of multiple stocks.
+// CompareResponse: Reddit comparison of several stocks and ETFs.
 type CompareResponse struct {
-	// PeriodDays: Analysis period in days
+	// PeriodDays: Number of days in the period, `from` and `to` included. Without `from`, the period has 7 days.
 	PeriodDays int64 `json:"period_days"`
-	// Stocks: Stocks sorted by buzz_score descending
+	// Stocks: Stocks and ETFs, highest `buzz_score` first. The API sorts ties by ticker in ascending order.
 	Stocks []CompareStockItem `json:"stocks"`
 }
 
-// CompareStockItem: Individual stock in comparison.
+// CompareStockItem: A stock or ETF in the comparison.
 type CompareStockItem struct {
-	// BearishPct: Percentage of bearish mentions
+	// BearishPct: Percent of rated mentions labeled `negative`, the label for a sentiment score of -0.14 or less. Neutral mentions count toward the total, so `bullish_pct` and `bearish_pct` can add up to less than 100. It is `null` without a rated mention.
 	BearishPct *int64 `json:"bearish_pct,omitempty"`
-	// BullishPct: Percentage of bullish mentions
+	// BullishPct: Percent of rated mentions labeled `positive`, the label for a sentiment score of +0.14 or more. Neutral mentions count toward the total, so `bullish_pct` and `bearish_pct` can add up to less than 100. It is `null` without a rated mention.
 	BullishPct *int64 `json:"bullish_pct,omitempty"`
-	// BuzzScore: Buzz Score (0-100). Asymptotic scaling above 50.
+	// BuzzScore: Buzz Score from 0 to 100. It measures attention, not sentiment. See Buzz Score in the API description. The value is the same on `/trending`, `/stock/{ticker}`, `/compare` and `/search` for the same ticker and period.
 	BuzzScore *float64 `json:"buzz_score"`
-	// CompanyName: Company name
+	// CompanyName: Company or ETF name, if known.
 	CompanyName *string `json:"company_name,omitempty"`
-	// Mentions: Total attributed mentions in period, including inherited thread-context mentions
+	// Mentions: Number of mentions in the period, inherited thread-context mentions included.
 	Mentions int64 `json:"mentions"`
-	// SentimentScore: Average sentiment (-1 to +1, null if no mentions)
+	// SentimentScore: Average sentiment score of the rated mentions, from -1 bearish to +1 bullish. It is `null` without a rated mention.
 	SentimentScore *float64 `json:"sentiment_score,omitempty"`
-	// SubredditCount: Number of subreddits with mentions in period
+	// SubredditCount: Number of subreddits with mentions in the period.
 	SubredditCount int64 `json:"subreddit_count"`
-	// Ticker: Stock ticker symbol
+	// Ticker: Ticker of the stock or ETF.
 	Ticker string `json:"ticker"`
-	// TotalUpvotes: Total upvotes from attributed mentions
+	// TotalUpvotes: Sum of the Reddit scores of the mentions, upvotes minus downvotes. It is negative when downvotes outnumber upvotes.
 	TotalUpvotes int64 `json:"total_upvotes"`
-	// Trend: Activity momentum over the current 3 UTC days vs previous 3 UTC days using mentions, upvotes and subreddit breadth; not price movement. For `from`/`to`, anchors at `to` (or now when `to` is today). Null when no qualifying Reddit data exists.
+	// Trend: Direction of activity, not of price or sentiment. See Trend in the API description. It is `null` when the stock has no mentions in the period.
 	Trend *string `json:"trend,omitempty"`
-	// TrendHistory: Daily buzz scores (oldest→newest). Length follows the resolved period, with a minimum of 7 values when data exists. Empty when no qualifying data exists.
+	// TrendHistory: Buzz Score of each UTC day, oldest first, ending with the `to` day. It is empty when the stock has no mentions in the period. Otherwise it has one value per day of the period but at least 7 values. For a period shorter than 7 days, the first values cover the days before `from`. Each value covers only its own UTC day. A day without activity is `0.0`. The last value covers today so far when the period ends today, so it can differ from `buzz_score`.
 	TrendHistory []float64 `json:"trend_history,omitempty"`
-	// UniquePosts: Number of unique posts in period
+	// UniquePosts: Number of distinct posts in the period. A post and its comments count once.
 	UniquePosts int64 `json:"unique_posts"`
 }
 
-// CryptoCompareResponse: Comparison response for multiple crypto symbols.
+// CryptoCompareResponse: Comparison of several tokens.
 type CryptoCompareResponse struct {
-	// PeriodDays: Analysis period in days
+	// PeriodDays: Number of days in the period, `from` and `to` included. Without `from`, the period has 7 days.
 	PeriodDays int64 `json:"period_days"`
-	// Tokens: Requested tokens sorted by buzz_score descending
+	// Tokens: Tokens, highest `buzz_score` first. The API sorts ties by symbol in ascending order.
 	Tokens []CryptoCompareTokenItem `json:"tokens"`
 }
 
-// CryptoCompareTokenItem: Individual crypto token in a compare response.
+// CryptoCompareTokenItem: One token in a comparison.
 type CryptoCompareTokenItem struct {
-	BearishPct *int64   `json:"bearish_pct,omitempty"`
-	BullishPct *int64   `json:"bullish_pct,omitempty"`
-	BuzzScore  *float64 `json:"buzz_score"`
-	// Mentions: Attributed mentions in the selected period, including inherited thread-context mentions
-	Mentions       int64    `json:"mentions"`
-	Name           *string  `json:"name,omitempty"`
+	// BearishPct: Percent of rated mentions labeled `negative`, the label for a sentiment score of -0.14 or less. Neutral mentions count toward the total, so `bullish_pct` and `bearish_pct` can add up to less than 100. It is `null` without a rated mention.
+	BearishPct *int64 `json:"bearish_pct,omitempty"`
+	// BullishPct: Percent of rated mentions labeled `positive`, the label for a sentiment score of +0.14 or more. Neutral mentions count toward the total, so `bullish_pct` and `bearish_pct` can add up to less than 100. It is `null` without a rated mention.
+	BullishPct *int64 `json:"bullish_pct,omitempty"`
+	// BuzzScore: Buzz Score from 0 to 100. It measures attention, not sentiment. See Buzz Score in the API description. It is `0.0` when the entry has no mentions in the period.
+	BuzzScore *float64 `json:"buzz_score"`
+	// Mentions: Number of mentions in the period, inherited thread-context mentions included.
+	Mentions int64 `json:"mentions"`
+	// Name: Token name. It is `null` for an unsupported symbol.
+	Name *string `json:"name,omitempty"`
+	// SentimentScore: Average sentiment score of the rated mentions, from -1 bearish to +1 bullish. It is `null` without a rated mention.
 	SentimentScore *float64 `json:"sentiment_score,omitempty"`
-	// SubredditCount: Unique subreddit count
-	SubredditCount int64  `json:"subreddit_count"`
-	Symbol         string `json:"symbol"`
-	// TotalUpvotes: Net upvotes (Reddit score) across attributed mentions; negative when downvotes prevail
+	// SubredditCount: Number of subreddits with mentions.
+	SubredditCount int64 `json:"subreddit_count"`
+	// Symbol: Crypto symbol, such as `BTC`.
+	Symbol string `json:"symbol"`
+	// TotalUpvotes: Sum of the Reddit scores of the mentions, upvotes minus downvotes. It is negative when downvotes outnumber upvotes.
 	TotalUpvotes int64 `json:"total_upvotes"`
-	// Trend: Activity momentum over the current 3 UTC days vs previous 3 UTC days using mentions, upvotes and subreddit breadth; not price movement. For `from`/`to`, anchors at `to` (or now when `to` is today). Null when no qualifying data exists.
+	// Trend: Direction of activity, not of price or sentiment. See Trend in the API description. It is `null` when the entry has no mentions in the period.
 	Trend *string `json:"trend,omitempty"`
-	// TrendHistory: Daily buzz scores (oldest to newest). Length follows the resolved period, with a minimum of 7 values when data exists. Empty when no qualifying data exists.
+	// TrendHistory: Buzz Score of each UTC day, oldest first, ending with the `to` day. It is empty when the entry has no mentions in the period. Otherwise it has one value per day of the period but at least 7 values. For a period shorter than 7 days, the first values cover the days before `from`. Each value covers only its own UTC day. A day without activity is `0.0`. The last value covers today so far when the period ends today, so it can differ from `buzz_score`.
 	TrendHistory []float64 `json:"trend_history,omitempty"`
-	// UniquePosts: Unique Reddit post count
+	// UniquePosts: Number of distinct posts. A post and its comments count once.
 	UniquePosts int64 `json:"unique_posts"`
 }
 
-// CryptoDailyTrendItem: Daily trend datapoint for a crypto symbol.
+// CryptoDailyTrendItem: Reddit activity of the token on one UTC day.
 type CryptoDailyTrendItem struct {
-	// BearishPct: Bearish mention percentage for the day, calculated from negative sentiment-classified mentions
+	// BearishPct: Percent of the day's rated mentions labeled `negative`. Neutral mentions count toward the total, so `bullish_pct` and `bearish_pct` can add up to less than 100. It is `null` without a rated mention.
 	BearishPct *int64 `json:"bearish_pct,omitempty"`
-	// BullishPct: Bullish mention percentage for the day, calculated from positive sentiment-classified mentions
+	// BullishPct: Percent of the day's rated mentions labeled `positive`. Neutral mentions count toward the total, so `bullish_pct` and `bearish_pct` can add up to less than 100. It is `null` without a rated mention.
 	BullishPct *int64 `json:"bullish_pct,omitempty"`
-	// BuzzScore: Buzz score for this date (0-100); null until the day is aggregated, while the activity fields are already filled
+	// BuzzScore: Buzz Score of the UTC day. It is `null` until the API stores the day's score. The activity fields are filled before that.
 	BuzzScore *float64 `json:"buzz_score,omitempty"`
-	// Date: Date in YYYY-MM-DD format Format: date.
+	// Date: UTC day, as `YYYY-MM-DD`. Format: date.
 	Date string `json:"date"`
-	// Mentions: Attributed mention count for the day, including inherited thread-context mentions
+	// Mentions: Number of mentions on the UTC day, inherited thread-context mentions included.
 	Mentions int64 `json:"mentions"`
-	// SentimentScore: Average sentiment score for the day
+	// SentimentScore: Average sentiment score of the day's rated mentions, from -1 bearish to +1 bullish. It is `null` without a rated mention.
 	SentimentScore *float64 `json:"sentiment_score,omitempty"`
 }
 
-// CryptoHealthResponse: Health response for Reddit Crypto service.
+// CryptoHealthResponse: Health of the Reddit Crypto platform.
 type CryptoHealthResponse struct {
-	Error     *string                `json:"error,omitempty"`
+	// Error: Error message when the platform is unhealthy.
+	Error *string `json:"error,omitempty"`
+	// Scheduler: Status of data collection.
 	Scheduler *CryptoSchedulerStatus `json:"scheduler,omitempty"`
-	Service   *string                `json:"service,omitempty"`
-	Status    string                 `json:"status"`
-	// TokensTracked: Distinct symbols observed in the most recent scrape cycle. Null when the counters cannot be read; see scheduler.note.
+	// Service: Identifier of the platform, always `reddit-crypto`.
+	Service *string `json:"service,omitempty"`
+	// Status: `unhealthy` when the database cannot be read, otherwise `healthy`.
+	Status string `json:"status"`
+	// TokensTracked: Number of distinct symbols that the health check counts. The `200` response text of each health endpoint says which ones and what a failed read of the counters returns.
 	TokensTracked *int64 `json:"tokens_tracked,omitempty"`
-	// TotalMentions: Mentions observed in the most recent scrape cycle. Null when the counters cannot be read; see scheduler.note.
-	TotalMentions *int64  `json:"total_mentions,omitempty"`
-	Version       *string `json:"version,omitempty"`
+	// TotalMentions: Number of mentions that the health check counts. The `200` response text of each health endpoint says which ones and what a failed read of the counters returns.
+	TotalMentions *int64 `json:"total_mentions,omitempty"`
+	// Version: API version.
+	Version *string `json:"version,omitempty"`
 }
 
-// CryptoMarketSentimentDriver: Top asset contributing to the service-level Reddit Crypto market sentiment.
+// CryptoMarketSentimentDriver: One of the top 5 tokens in the Reddit Crypto market sentiment.
 type CryptoMarketSentimentDriver struct {
-	// BuzzScore: Asset buzz score in the selected period
+	// BuzzScore: Buzz Score of the token in the period, as on `/trending`.
 	BuzzScore *float64 `json:"buzz_score"`
-	// Mentions: Attributed Reddit mentions in the selected period, including inherited thread-context mentions
+	// Mentions: Number of mentions in the period, inherited thread-context mentions included.
 	Mentions int64 `json:"mentions"`
-	// SentimentScore: Average sentiment score for this asset
+	// SentimentScore: Average sentiment score of the token's rated mentions in the period, from -1 bearish to +1 bullish. It is `null` without a rated mention.
 	SentimentScore *float64 `json:"sentiment_score,omitempty"`
-	// Symbol: Crypto symbol
+	// Symbol: Crypto symbol, such as `BTC`.
 	Symbol string `json:"symbol"`
 }
 
-// CryptoMarketSentimentResponse: Service-level Reddit Crypto market sentiment across all tracked assets.
+// CryptoMarketSentimentResponse: Reddit Crypto market sentiment across all tracked tokens.
 type CryptoMarketSentimentResponse struct {
-	// ActiveSymbols: Number of crypto symbols with activity in the selected period. Replaces the deprecated `active_tickers`, which carries the same value.
+	// ActiveSymbols: Number of tokens with mentions in the period. It replaces the deprecated `active_tickers`, which has the same value.
 	ActiveSymbols int64 `json:"active_symbols"`
-	// ActiveTickers: Deprecated alias of `active_symbols` (same value). Use `active_symbols`.
+	// ActiveTickers: Deprecated copy of `active_symbols`. Use `active_symbols` instead.
 	// Deprecated: Retained for API compatibility.
 	ActiveTickers int64 `json:"active_tickers"`
-	// BearishPct: Bearish mention percentage; null without a rated mention
+	// BearishPct: Percent of rated mentions labeled `negative`, the label for a sentiment score of -0.14 or less. Neutral mentions count toward the total, so `bullish_pct` and `bearish_pct` can add up to less than 100. It is `null` without a rated mention.
 	BearishPct *int64 `json:"bearish_pct"`
-	// BullishPct: Bullish mention percentage; null without a rated mention
+	// BullishPct: Percent of rated mentions labeled `positive`, the label for a sentiment score of +0.14 or more. Neutral mentions count toward the total, so `bullish_pct` and `bearish_pct` can add up to less than 100. It is `null` without a rated mention.
 	BullishPct *int64 `json:"bullish_pct"`
-	// BuzzScore: Service-wide Reddit Crypto heat score relative to the trailing 90-day baseline for the selected period
+	// BuzzScore: Buzz Score of all crypto discussion on Reddit in the period, measured against the platform's activity in the 90 UTC days before the period's last day. About 50 is normal, 65 is high and 80 or more is unusually high. The weights are volume 45%, breadth 25%, engagement 15% and change 15%. Change compares the period with the equally long period before it. The volume part counts weighted mentions. Breadth grows with the number of active tokens and the subreddit spread. Engagement is upvotes per weighted mention. Sentiment does not change the score. For a period with volume, the baseline is a set of windows as long as the period. One window ends on each of these 90 days. Only full windows count. If fewer than 7 of these windows have volume, the API instead computes the score like the Buzz Score of a stock, from the platform's totals. That score includes the subreddit spread.
 	BuzzScore *float64 `json:"buzz_score"`
-	// Drivers: Top 5 tokens of the selected period by buzz_score. mentions and sentiment_score cover every day of the period.
+	// Drivers: Top 5 tokens of this platform's `/trending` in the period, with the same `buzz_score`, `mentions` and `sentiment_score`. The list is shorter when fewer tokens have activity.
 	Drivers []CryptoMarketSentimentDriver `json:"drivers,omitempty"`
-	// Mentions: Total Reddit mentions across the selected period, including inherited thread-context mentions
+	// Mentions: Number of Reddit mentions in the period, inherited thread-context mentions included.
 	Mentions int64 `json:"mentions"`
-	// NegativeCount: Deprecated. Prefer bearish_pct with mentions for public analysis; retained for v1 compatibility.
+	// NegativeCount: Number of mentions labeled `negative`. This field is deprecated. Use `bearish_pct` with `mentions` instead.
 	// Deprecated: Retained for API compatibility.
 	NegativeCount int64 `json:"negative_count"`
-	// NeutralCount: Deprecated. Prefer bullish_pct, bearish_pct and mentions for public analysis; retained for v1 compatibility.
+	// NeutralCount: Number of mentions labeled `neutral`. This field is deprecated. Use `bullish_pct`, `bearish_pct` and `mentions` instead.
 	// Deprecated: Retained for API compatibility.
 	NeutralCount int64 `json:"neutral_count"`
-	// PositiveCount: Deprecated. Prefer bullish_pct with mentions for public analysis; retained for v1 compatibility.
+	// PositiveCount: Number of mentions labeled `positive`. This field is deprecated. Use `bullish_pct` with `mentions` instead.
 	// Deprecated: Retained for API compatibility.
 	PositiveCount int64 `json:"positive_count"`
-	// SentimentScore: Service-wide average sentiment score across the selected period; null without a rated mention
+	// SentimentScore: Average sentiment score of all rated mentions in the period, from -1 bearish to +1 bullish. It is `null` without a rated mention.
 	SentimentScore *float64 `json:"sentiment_score,omitempty"`
-	// SubredditCount: Distinct subreddits contributing in the selected period
+	// SubredditCount: Number of subreddits with mentions in the period.
 	SubredditCount int64 `json:"subreddit_count"`
-	// TotalUpvotes: Total upvotes across attributed mentions in the selected period
+	// TotalUpvotes: Sum of the Reddit scores of the mentions in the period, upvotes minus downvotes.
 	TotalUpvotes int64 `json:"total_upvotes"`
-	// Trend: Activity momentum over the current 3 UTC days vs previous 3 UTC days using mentions, upvotes and subreddit breadth; not price movement. For `from`/`to`, anchors at `to` (or now when `to` is today).
+	// Trend: Direction of activity, not of price or sentiment. See Trend in the API description.
 	Trend *string `json:"trend,omitempty"`
-	// TrendHistory: Daily service-wide Reddit Crypto heat scores (oldest→newest), each calibrated relative to the trailing 90-day baseline. Length = max(requested_days, 7) for successful requests; windows before platform availability return HTTP 422.
+	// TrendHistory: Market Buzz Score of each UTC day, oldest first, ending with the `to` day. Each value measures its day against the 90 UTC days before that day, so it does not change with the period. It has one value per day of the period but at least 7 values. For a period shorter than 7 days, the first values cover the days before `from`. The last value covers today so far when the period ends today.
 	TrendHistory []float64 `json:"trend_history,omitempty"`
-	// UniquePosts: Exact distinct Reddit post count across the selected UTC period
+	// UniquePosts: Number of distinct Reddit posts in the period. A post and its comments count once in the whole period, not once per UTC day.
 	UniquePosts int64 `json:"unique_posts"`
 }
 
-// CryptoRawMentionItem: Raw Reddit crypto mention row for one symbol.
+// CryptoRawMentionItem: One raw Reddit mention of the token.
 type CryptoRawMentionItem struct {
-	// Author: Public Reddit author name, if scraped
+	// Author: Public Reddit user name, if collected. Treat it as personal data.
 	Author *string `json:"author,omitempty"`
-	// CommentID: Reddit comment identifier when the mention comes from a comment
+	// CommentID: ID of the Reddit comment. It is `null` when the mention comes from the post itself.
 	CommentID *string `json:"comment_id,omitempty"`
-	// CreatedUTC: UTC timestamp of creation (ISO 8601) Format: date-time.
+	// CreatedUTC: UTC time when the post or comment was written. It ends in `Z`. Format: date-time.
 	CreatedUTC string `json:"created_utc"`
-	// IsInherited: Whether symbol context was inherited from the parent thread instead of directly mentioned
+	// IsInherited: `true` when the mention is an inherited thread-context mention. Its symbol then comes from the post or comment it replies to, not from its own text.
 	IsInherited bool `json:"is_inherited"`
-	// PostID: Reddit post identifier
+	// PostID: ID of the Reddit post.
 	PostID *string `json:"post_id,omitempty"`
-	// SentimentLabel: Sentiment label (positive/negative/neutral)
+	// SentimentLabel: Sentiment label: `positive`, `negative` or `neutral`. It comes from the stored `sentiment_score`. A score of +0.14 or more is `positive`, -0.14 or less is `negative` and anything between is `neutral`. A mention stored under an earlier rule can keep its old label.
 	SentimentLabel *string `json:"sentiment_label,omitempty"`
-	// SentimentScore: Sentiment score (-1 to +1)
+	// SentimentScore: Sentiment score of the mention, from -1 bearish to +1 bullish.
 	SentimentScore *float64 `json:"sentiment_score,omitempty"`
-	// Subreddit: Source subreddit
+	// Subreddit: Subreddit name without `r/`.
 	Subreddit *string `json:"subreddit,omitempty"`
-	// TextSnippet: Stored mention snippet (truncated at ingestion time)
+	// TextSnippet: Stored text snippet of the mention. Before detection and storage, the collector removes URLs, link targets, Markdown images and bare domains. Link labels and code spans stay. Token names spelled like a domain, such as `io.net`, stay. Mentions stored before a change to these cleanup rules keep their older text.
 	TextSnippet string `json:"text_snippet"`
-	// Upvotes: Reddit score (upvotes) for this mention row
+	// Upvotes: Reddit score of the post or comment, upvotes minus downvotes.
 	Upvotes int64 `json:"upvotes"`
 }
 
-// CryptoRawMentionsResponse: Paginated raw Reddit crypto mentions for a single symbol.
+// CryptoRawMentionsResponse: One page of the token's raw Reddit mentions.
 type CryptoRawMentionsResponse struct {
-	// Count: Total number of matching raw rows for the requested include_inherited filter before limit and offset are applied; only the requested page is returned
+	// Count: Number of matching mentions before `limit` and `offset`. It follows the `include_inherited` filter. `results` holds only the requested page.
 	Count int64 `json:"count"`
-	// PeriodDays: Lookback window used for the query
+	// PeriodDays: Number of days in the period.
 	PeriodDays int64 `json:"period_days"`
-	// Results: Raw mention rows ordered by newest first
+	// Results: Mentions, newest first.
 	Results []CryptoRawMentionItem `json:"results"`
-	// Symbol: Crypto symbol
+	// Symbol: Crypto symbol, such as `BTC`.
 	Symbol string `json:"symbol"`
 }
 
 // CryptoSchedulerStatus: Reddit Crypto data collection status.
 type CryptoSchedulerStatus struct {
-	// ErrorCount: Total failed scrapes
+	// ErrorCount: Number of failed collection cycles.
 	ErrorCount *int64 `json:"error_count,omitempty"`
-	// LastScrape: Last scrape timestamp
+	// LastScrape: UTC time when the last collection cycle ended, in ISO 8601. It is `null` if no collection cycle has run.
 	LastScrape *string `json:"last_scrape,omitempty"`
-	// Note: Additional status information
+	// Note: Extra status note, such as why collection is not running.
 	Note *string `json:"note,omitempty"`
-	// Running: Whether data collection is running
+	// Running: `true` while the collector marks itself as running and has sent a heartbeat within the last 90 minutes. A collector that stops cleanly makes it `false` at once.
 	Running bool `json:"running"`
-	// ScrapeCount: Total scrapes
+	// ScrapeCount: Number of collection cycles.
 	ScrapeCount *int64 `json:"scrape_count,omitempty"`
-	// SuccessRate: Success ratio
+	// SuccessRate: Successful cycles divided by `scrape_count`, from 0 to 1.
 	SuccessRate *float64 `json:"success_rate,omitempty"`
-	// TimedOutScrapeThreads: Timed-out collection attempts since the last successful reset.
+	// TimedOutScrapeThreads: Old counter, kept for response compatibility. Current collectors report `0`.
 	TimedOutScrapeThreads *int64 `json:"timed_out_scrape_threads,omitempty"`
 }
 
-// CryptoSearchItem: Single search result for crypto reference data.
+// CryptoSearchItem: One token that matches the search.
 type CryptoSearchItem struct {
-	Aliases       []string `json:"aliases,omitempty"`
-	MarketCapRank *int64   `json:"market_cap_rank,omitempty"`
-	MarketCapUsd  *float64 `json:"market_cap_usd,omitempty"`
-	Name          string   `json:"name"`
-	// Summary: Last-7-days Reddit summary for this asset
+	// Aliases: Other names the search matches.
+	Aliases []string `json:"aliases,omitempty"`
+	// MarketCapRank: Market cap rank of the token, if known.
+	MarketCapRank *int64 `json:"market_cap_rank,omitempty"`
+	// MarketCapUsd: Market cap of the token in USD, if known.
+	MarketCapUsd *float64 `json:"market_cap_usd,omitempty"`
+	// Name: Token name.
+	Name string `json:"name"`
+	// Summary: Reddit activity of the last 7 UTC days.
 	Summary CryptoSearchSummary `json:"summary"`
-	Symbol  string              `json:"symbol"`
+	// Symbol: Crypto symbol, such as `BTC`.
+	Symbol string `json:"symbol"`
 }
 
-// CryptoSearchResponse: Search response for crypto assets.
+// CryptoSearchResponse: Result of a token search.
 type CryptoSearchResponse struct {
-	// Count: Total number of matching assets before the limit is applied
+	// Count: Number of matches before `limit`.
 	Count int64 `json:"count"`
-	// PeriodDays: Fixed lookback window used for each summary block
+	// PeriodDays: Number of days the `summary` covers. It is always 7.
 	PeriodDays int64 `json:"period_days"`
-	// Query: Original search query
+	// Query: Search query as sent.
 	Query string `json:"query"`
-	// Results: Top matching crypto assets capped by the requested limit
+	// Results: Matches in sort order, at most `limit`.
 	Results []CryptoSearchItem `json:"results"`
 }
 
-// CryptoSearchSummary: Compact last-7-days summary attached to crypto search results.
+// CryptoSearchSummary: Short summary of the token's Reddit activity in the last 7 UTC days.
 type CryptoSearchSummary struct {
-	// BuzzScore: Buzz score over the last 7 UTC calendar days
+	// BuzzScore: Buzz Score from 0 to 100. It measures attention, not sentiment. See Buzz Score in the API description.
 	BuzzScore *float64 `json:"buzz_score"`
-	// Mentions: Attributed mentions in the last 7 UTC calendar days, including inherited thread-context mentions
+	// Mentions: Number of mentions in the last 7 UTC days, inherited thread-context mentions included.
 	Mentions int64 `json:"mentions"`
-	// SentimentScore: Average sentiment score over the last 7 UTC calendar days
+	// SentimentScore: Average sentiment score of the rated mentions, from -1 bearish to +1 bullish. It is `null` without a rated mention.
 	SentimentScore *float64 `json:"sentiment_score,omitempty"`
-	// Trend: Activity momentum over the current 3 UTC days vs previous 3 UTC days using mentions, upvotes and subreddit breadth; not price movement. For `from`/`to`, anchors at `to` (or now when `to` is today).
+	// Trend: Direction of activity, not of price or sentiment. See Trend in the API description.
 	Trend *string `json:"trend,omitempty"`
 }
 
-// CryptoStatsResponse: High-level crypto dataset statistics.
+// CryptoStatsResponse: Size of the Reddit Crypto dataset.
 type CryptoStatsResponse struct {
-	MentionsToday   *int64 `json:"mentions_today,omitempty"`
-	SupportedTokens int64  `json:"supported_tokens"`
-	// TotalMentions: All-time number of stored Reddit Crypto mentions
-	TotalMentions     int64  `json:"total_mentions"`
-	UniqueTokens      int64  `json:"unique_tokens"`
+	// MentionsToday: Number of mentions written since 00:00 UTC today.
+	MentionsToday *int64 `json:"mentions_today,omitempty"`
+	// SupportedTokens: Number of active reference tokens. It does not count inactive tokens. The API detects no new mentions of an inactive token, but `/token/{symbol}` still returns its stored data.
+	SupportedTokens int64 `json:"supported_tokens"`
+	// TotalMentions: Number of Reddit Crypto mentions, all time.
+	TotalMentions int64 `json:"total_mentions"`
+	// UniqueTokens: Number of tokens with at least one mention.
+	UniqueTokens int64 `json:"unique_tokens"`
+	// UniqueTokensToday: Number of tokens with mentions written since 00:00 UTC today.
 	UniqueTokensToday *int64 `json:"unique_tokens_today,omitempty"`
 }
 
-// CryptoSubredditCount: Subreddit contributor metrics for a crypto detail response.
+// CryptoSubredditCount: Activity of the token in one subreddit in the period.
 type CryptoSubredditCount struct {
-	// BuzzScore: Contributor-level buzz score for this subreddit in the selected period
+	// BuzzScore: Buzz Score of the token in this subreddit in the period. It uses only mentions and engagement, not the other parts of the Buzz Score.
 	BuzzScore *float64 `json:"buzz_score,omitempty"`
-	// Count: Deprecated alias for mentions. Use mentions instead.
+	// Count: Deprecated copy of `mentions`. Use `mentions` instead.
 	// Deprecated: Retained for API compatibility.
 	Count int64 `json:"count"`
-	// Mentions: Attributed mentions in this subreddit
+	// Mentions: Number of mentions in the subreddit, inherited thread-context mentions included.
 	Mentions int64 `json:"mentions"`
-	// SentimentScore: Average sentiment score for this subreddit in the selected period
+	// SentimentScore: Average sentiment score of the token's rated mentions in this subreddit in the period, from -1 bearish to +1 bullish. It is `null` without a rated mention.
 	SentimentScore *float64 `json:"sentiment_score,omitempty"`
-	// Subreddit: Subreddit name
+	// Subreddit: Subreddit name without `r/`.
 	Subreddit string `json:"subreddit"`
 }
 
 // CryptoSubredditTokenDay: Mentions of one asset in one subreddit on one UTC day.
 type CryptoSubredditTokenDay struct {
-	// BearishPct: Percentage of bearish mentions; null without a rated mention
+	// BearishPct: Percent of rated mentions labeled `negative`, the label for a sentiment score of -0.14 or less. Neutral mentions count toward the total, so `bullish_pct` and `bearish_pct` can add up to less than 100. It is `null` without a rated mention.
 	BearishPct *int64 `json:"bearish_pct"`
-	// BullishPct: Percentage of bullish mentions; null without a rated mention
+	// BullishPct: Percent of rated mentions labeled `positive`, the label for a sentiment score of +0.14 or more. Neutral mentions count toward the total, so `bullish_pct` and `bearish_pct` can add up to less than 100. It is `null` without a rated mention.
 	BullishPct *int64 `json:"bullish_pct"`
-	// Date: UTC day, YYYY-MM-DD Format: date.
+	// Date: UTC day, as `YYYY-MM-DD`. Format: date.
 	Date string `json:"date"`
-	// ExplicitMentions: Direct mentions that name the asset in the post or comment text
+	// ExplicitMentions: Number of mentions that name the asset in the text of the post or comment.
 	ExplicitMentions int64 `json:"explicit_mentions"`
-	// InheritedMentions: Inherited thread-context mentions: replies that name no asset themselves and whose direct parent names only this asset
+	// InheritedMentions: Number of inherited thread-context mentions. These are replies that name no asset themselves. Their direct parent names only this asset.
 	InheritedMentions int64 `json:"inherited_mentions"`
-	// Mentions: Total attributed mentions: explicit direct mentions plus inherited thread-context mentions
+	// Mentions: Number of mentions. It is `explicit_mentions` plus `inherited_mentions`.
 	Mentions int64 `json:"mentions"`
-	// SentimentScore: Average sentiment from -1.0 to +1.0; null when no mention has a score
+	// SentimentScore: Average sentiment score of the rated mentions, from -1 bearish to +1 bullish. It is `null` without a rated mention.
 	SentimentScore *float64 `json:"sentiment_score,omitempty"`
-	// Subreddit: Lowercase subreddit name without `r/`
+	// Subreddit: Lowercase subreddit name without `r/`.
 	Subreddit string `json:"subreddit"`
-	// Symbol: Crypto token symbol
+	// Symbol: Crypto symbol, such as `BTC`.
 	Symbol string `json:"symbol"`
-	// TotalUpvotes: Net sum of upvotes (Reddit score) across these mentions; negative when downvotes prevail
+	// TotalUpvotes: Sum of the Reddit scores of these mentions, upvotes minus downvotes. It is negative when downvotes outnumber upvotes.
 	TotalUpvotes int64 `json:"total_upvotes"`
-	// UniquePosts: Distinct Reddit posts with these mentions
+	// UniquePosts: Number of distinct posts with these mentions. A post and its comments count once.
 	UniquePosts int64 `json:"unique_posts"`
 }
 
-// CryptoTokenSentiment: Detailed Reddit sentiment for a single crypto symbol.
+// CryptoTokenSentiment: Detailed Reddit sentiment of one token.
 type CryptoTokenSentiment struct {
-	// BearishPct: Bearish mention percentage
+	// BearishPct: Percent of rated mentions labeled `negative`, the label for a sentiment score of -0.14 or less. Neutral mentions count toward the total, so `bullish_pct` and `bearish_pct` can add up to less than 100. It is `null` without a rated mention.
 	BearishPct *int64 `json:"bearish_pct,omitempty"`
-	// BullishPct: Bullish mention percentage
+	// BullishPct: Percent of rated mentions labeled `positive`, the label for a sentiment score of +0.14 or more. Neutral mentions count toward the total, so `bullish_pct` and `bearish_pct` can add up to less than 100. It is `null` without a rated mention.
 	BullishPct *int64 `json:"bullish_pct,omitempty"`
-	// BuzzScore: Buzz score
+	// BuzzScore: Buzz Score from 0 to 100. It measures attention, not sentiment. See Buzz Score in the API description.
 	BuzzScore *float64 `json:"buzz_score,omitempty"`
-	// DailyTrend: Daily attributed mention breakdown for the selected period, with sentiment and buzz_score
+	// DailyTrend: Mentions, sentiment and Buzz Score of each UTC day in the period, newest first. A day without mentions has no entry. A mention counts on the UTC day it was written, even when the API stores it later, as long as `/mentions` still covers that day.
 	DailyTrend []CryptoDailyTrendItem `json:"daily_trend,omitempty"`
-	// Found: Legacy v1 data-availability flag. `true` means this service has qualifying data for this asset/window. `false` means the asset is supported, but this service has no qualifying data for the requested window. Planned for removal in v2.
+	// Found: `true` when this platform has data for the asset in the period. It is `false` when the asset is supported but has no data in the period. For an unsupported asset, the API returns `404` with the error code `unsupported_symbol`. This field is deprecated. The v2 API drops it. Use `buzz_score` instead, which is `null` when the asset has no data in the period.
 	// Deprecated: Retained for API compatibility.
 	Found bool `json:"found"`
-	// Mentions: Attributed mentions in the selected period, including inherited thread-context mentions
+	// Mentions: Number of mentions in the period, inherited thread-context mentions included.
 	Mentions *int64 `json:"mentions,omitempty"`
-	// Name: Token name
+	// Name: Token name.
 	Name *string `json:"name,omitempty"`
-	// NegativeCount: Deprecated. Prefer bearish_pct with mentions for public analysis; retained for v1 compatibility.
+	// NegativeCount: Number of mentions labeled `negative`. This field is deprecated. Use `bearish_pct` with `mentions` instead.
 	// Deprecated: Retained for API compatibility.
 	NegativeCount *int64 `json:"negative_count,omitempty"`
-	// NeutralCount: Deprecated. Prefer bullish_pct, bearish_pct and mentions for public analysis; retained for v1 compatibility.
+	// NeutralCount: Number of mentions labeled `neutral`. This field is deprecated. Use `bullish_pct`, `bearish_pct` and `mentions` instead.
 	// Deprecated: Retained for API compatibility.
 	NeutralCount *int64 `json:"neutral_count,omitempty"`
-	// PeriodDays: Analysis period in days
+	// PeriodDays: Number of days in the period.
 	PeriodDays *int64 `json:"period_days,omitempty"`
-	// PositiveCount: Deprecated. Prefer bullish_pct with mentions for public analysis; retained for v1 compatibility.
+	// PositiveCount: Number of mentions labeled `positive`. This field is deprecated. Use `bullish_pct` with `mentions` instead.
 	// Deprecated: Retained for API compatibility.
 	PositiveCount *int64 `json:"positive_count,omitempty"`
-	// SentimentScore: Average sentiment
+	// SentimentScore: Average sentiment score of the rated mentions, from -1 bearish to +1 bullish. It is `null` without a rated mention.
 	SentimentScore *float64 `json:"sentiment_score,omitempty"`
-	// SubredditCount: Distinct subreddit count
+	// SubredditCount: Number of subreddits with mentions.
 	SubredditCount *int64 `json:"subreddit_count,omitempty"`
-	// Symbol: Token symbol
+	// Symbol: Crypto symbol, such as `BTC`.
 	Symbol string `json:"symbol"`
-	// TopMentions: Top explicit mentions from the selected period, ranked by engagement
+	// TopMentions: Top 10 explicit mentions in the period, ranked by upvotes, then recency. Inherited thread-context mentions are left out.
 	TopMentions []CryptoTopMention `json:"top_mentions,omitempty"`
-	// TopSubreddits: Top subreddits by mentions
+	// TopSubreddits: Top 5 subreddits by mentions, inherited thread-context mentions included.
 	TopSubreddits []CryptoSubredditCount `json:"top_subreddits,omitempty"`
-	// TotalUpvotes: Net upvotes (Reddit score) across attributed mentions; negative when downvotes prevail
+	// TotalUpvotes: Sum of the Reddit scores of the mentions, upvotes minus downvotes. It is negative when downvotes outnumber upvotes.
 	TotalUpvotes *int64 `json:"total_upvotes,omitempty"`
-	// Trend: Activity momentum over the current 3 UTC days vs previous 3 UTC days using mentions, upvotes and subreddit breadth; not price movement. For `from`/`to`, anchors at `to` (or now when `to` is today).
+	// Trend: Direction of activity, not of price or sentiment. See Trend in the API description.
 	Trend *string `json:"trend,omitempty"`
-	// UniquePosts: Distinct post count
+	// UniquePosts: Number of distinct posts. A post and its comments count once.
 	UniquePosts *int64 `json:"unique_posts,omitempty"`
 }
 
-// CryptoTopMention: Top Reddit mention ordered by engagement.
+// CryptoTopMention: One of the token's top Reddit mentions by engagement.
 type CryptoTopMention struct {
-	// CreatedUTC: UTC timestamp of creation (ISO 8601) Format: date-time.
+	// CreatedUTC: UTC time when the post or comment was written. Format: date-time.
 	CreatedUTC string `json:"created_utc"`
-	// SentimentLabel: Sentiment label
+	// SentimentLabel: Sentiment label: `positive`, `negative` or `neutral`. It comes from the stored `sentiment_score`. A score of +0.14 or more is `positive`, -0.14 or less is `negative` and anything between is `neutral`. A mention stored under an earlier rule can keep its old label.
 	SentimentLabel *string `json:"sentiment_label,omitempty"`
-	// SentimentScore: Sentiment score (-1 to +1)
+	// SentimentScore: Sentiment score of the mention, from -1 bearish to +1 bullish.
 	SentimentScore *float64 `json:"sentiment_score,omitempty"`
-	// Subreddit: Source subreddit
+	// Subreddit: Subreddit name without `r/`.
 	Subreddit *string `json:"subreddit,omitempty"`
-	// TextSnippet: Mention text snippet
+	// TextSnippet: Text snippet of the mention, at most 500 characters long.
 	TextSnippet string `json:"text_snippet"`
-	// Upvotes: Upvote count
+	// Upvotes: Reddit score of the post or comment, upvotes minus downvotes.
 	Upvotes int64 `json:"upvotes"`
 }
 
-// CryptoTrendingToken: Trending crypto token summary.
+// CryptoTrendingToken: A token in the Reddit Crypto trending list.
 type CryptoTrendingToken struct {
-	// BearishPct: Bearish mention percentage; null without a rated mention
+	// BearishPct: Percent of rated mentions labeled `negative`, the label for a sentiment score of -0.14 or less. Neutral mentions count toward the total, so `bullish_pct` and `bearish_pct` can add up to less than 100. It is `null` without a rated mention.
 	BearishPct *int64 `json:"bearish_pct"`
-	// BullishPct: Bullish mention percentage; null without a rated mention
+	// BullishPct: Percent of rated mentions labeled `positive`, the label for a sentiment score of +0.14 or more. Neutral mentions count toward the total, so `bullish_pct` and `bearish_pct` can add up to less than 100. It is `null` without a rated mention.
 	BullishPct *int64 `json:"bullish_pct"`
-	// BuzzScore: Buzz score (0-100)
+	// BuzzScore: Buzz Score from 0 to 100. It measures attention, not sentiment. See Buzz Score in the API description.
 	BuzzScore float64 `json:"buzz_score"`
-	// Mentions: Attributed mention count, including inherited thread-context mentions
+	// Mentions: Number of mentions in the period, inherited thread-context mentions included.
 	Mentions int64 `json:"mentions"`
-	// Name: Token name
+	// Name: Token name.
 	Name *string `json:"name,omitempty"`
-	// SentimentScore: Average sentiment score; null without a rated mention
+	// SentimentScore: Average sentiment score of the rated mentions, from -1 bearish to +1 bullish. It is `null` without a rated mention.
 	SentimentScore *float64 `json:"sentiment_score"`
-	// SubredditCount: Unique subreddit count
+	// SubredditCount: Number of subreddits with mentions.
 	SubredditCount int64 `json:"subreddit_count"`
-	// Symbol: Token symbol
+	// Symbol: Crypto symbol, such as `BTC`.
 	Symbol string `json:"symbol"`
-	// TotalUpvotes: Net upvotes (Reddit score) across attributed mentions; negative when downvotes prevail
+	// TotalUpvotes: Sum of the Reddit scores of the mentions, upvotes minus downvotes. It is negative when downvotes outnumber upvotes.
 	TotalUpvotes int64 `json:"total_upvotes"`
-	// Trend: Activity momentum over the current 3 UTC days vs previous 3 UTC days using mentions, upvotes and subreddit breadth; not price movement. For `from`/`to`, anchors at `to` (or now when `to` is today). Values: rising, falling, stable.
+	// Trend: Direction of activity, not of price or sentiment. See Trend in the API description. Values: rising, falling, stable.
 	Trend string `json:"trend"`
-	// TrendHistory: Daily buzz scores (oldest to newest). Length follows the resolved period, with a minimum of 7 values.
+	// TrendHistory: Buzz Score of each UTC day, oldest first, ending with the `to` day. It has one value per day of the period but at least 7 values. For a period shorter than 7 days, the first values cover the days before `from`. Each value covers only its own UTC day. A day without activity is `0.0`. The last value covers today so far when the period ends today, so it can differ from `buzz_score`.
 	TrendHistory []float64 `json:"trend_history,omitempty"`
-	// UniquePosts: Unique Reddit post count
+	// UniquePosts: Number of distinct posts. A post and its comments count once.
 	UniquePosts int64 `json:"unique_posts"`
 }
 
-// DailyTrendItem: Daily trend data point.
+// DailyTrendItem: Mentions, sentiment and Buzz Score of one UTC day.
 type DailyTrendItem struct {
-	// BearishPct: Bearish mention percentage for this date, calculated from negative sentiment-classified mentions
+	// BearishPct: Percent of the day's rated mentions labeled `negative`. Neutral mentions count toward the total, so `bullish_pct` and `bearish_pct` can add up to less than 100. It is `null` without a rated mention.
 	BearishPct *int64 `json:"bearish_pct,omitempty"`
-	// BullishPct: Bullish mention percentage for this date, calculated from positive sentiment-classified mentions
+	// BullishPct: Percent of the day's rated mentions labeled `positive`. Neutral mentions count toward the total, so `bullish_pct` and `bearish_pct` can add up to less than 100. It is `null` without a rated mention.
 	BullishPct *int64 `json:"bullish_pct,omitempty"`
-	// BuzzScore: Buzz score for this date (0-100); null until the day is aggregated, while the activity fields are already filled
+	// BuzzScore: Buzz Score of the UTC day. It is `null` until the API stores the day's score. The activity fields are filled before that.
 	BuzzScore *float64 `json:"buzz_score,omitempty"`
-	// Date: Date in YYYY-MM-DD format Format: date.
+	// Date: UTC day, as `YYYY-MM-DD`. Format: date.
 	Date string `json:"date"`
-	// Mentions: Attributed mention count for this date, including inherited thread-context mentions
+	// Mentions: Number of mentions on the UTC day.
 	Mentions int64 `json:"mentions"`
-	// SentimentScore: Average sentiment score for this date
+	// SentimentScore: Average sentiment score of the day's rated mentions, from -1 bearish to +1 bullish. It is `null` without a rated mention.
 	SentimentScore *float64 `json:"sentiment_score,omitempty"`
 }
 
-// ErrorResponse: Standard error response.
+// ErrorResponse: Error with a message.
 type ErrorResponse struct {
-	// Detail: Human-readable error message
+	// Detail: Error message.
 	Detail string `json:"detail"`
 }
 
-// HTTPValidationError: FastAPI/Pydantic validation error response.
+// HTTPValidationError: Error `422` for invalid input.
 type HTTPValidationError struct {
-	// Detail: Validation error details
+	// Detail: One entry per invalid input.
 	Detail []ValidationError `json:"detail,omitempty"`
 }
 
-// HealthResponse: API health status.
+// HealthResponse: Health of the platform.
 type HealthResponse struct {
-	// Error: Error message if unhealthy
+	// Error: Error message when the platform is unhealthy.
 	Error *string `json:"error,omitempty"`
-	// Scheduler: Scheduler status information
+	// Scheduler: Status of data collection.
 	Scheduler *SchedulerStatus `json:"scheduler,omitempty"`
-	// Service: Service identifier
+	// Service: Identifier of the platform, such as `reddit-stocks` or `news-stocks`.
 	Service *string `json:"service,omitempty"`
-	// Status: Current health status
+	// Status: `unhealthy` when the database cannot be read, otherwise `healthy`.
 	Status string `json:"status"`
-	// TickersTracked: Distinct tickers observed in the most recent scrape cycle. Null when the counters cannot be read; see scheduler.note.
+	// TickersTracked: Number of distinct tickers that the health check counts. The `200` response text of each health endpoint says which ones and what a failed read of the counters returns.
 	TickersTracked *int64 `json:"tickers_tracked,omitempty"`
-	// TotalMentions: Mentions observed in the most recent scrape cycle. Null when the counters cannot be read; see scheduler.note.
+	// TotalMentions: Number of mentions that the health check counts. The `200` response text of each health endpoint says which ones and what a failed read of the counters returns.
 	TotalMentions *int64 `json:"total_mentions,omitempty"`
-	// Version: Service version
+	// Version: API version.
 	Version *string `json:"version,omitempty"`
 }
 
-// HistoricalLimitError: Error response for historical data limit exceeded (HTTP 403).
+// HistoricalLimitError: Error `403` for a period that reaches further back than the plan allows.
 type HistoricalLimitError struct {
-	// Detail: Structured error details
+	// Detail: Error details.
 	Detail HistoricalLimitErrorDetail `json:"detail"`
 }
 
-// HistoricalLimitErrorDetail: Structured error detail for historical data limit exceeded.
+// HistoricalLimitErrorDetail: Details of a period that reaches further back than the plan allows.
 type HistoricalLimitErrorDetail struct {
-	// AccountType: User's account type (free, plus, hobby, professional, premium)
+	// AccountType: Plan of the API key: `free`, `plus`, `hobby`, `professional` or `premium`.
 	AccountType string `json:"account_type"`
-	// EnforcedQuantity: Quantity checked against the account tier limit
+	// EnforcedQuantity: What the API checked against the plan limit, such as `lookback_days`.
 	EnforcedQuantity *string `json:"enforced_quantity,omitempty"`
-	// Error: Error type identifier
+	// Error: Short name of the error.
 	Error string `json:"error"`
-	// MaxDays: Maximum days allowed for account tier
+	// MaxDays: Maximum number of days of history that the plan allows.
 	MaxDays int64 `json:"max_days"`
-	// Message: Human-readable error message
+	// Message: Error message.
 	Message string `json:"message"`
-	// RequestedDays: Number of days requested
+	// RequestedDays: Number of days the request reaches back, today included.
 	RequestedDays int64 `json:"requested_days"`
 }
 
-// InvalidPeriodError: Error response for invalid period requests (HTTP 422).
+// InvalidPeriodError: Error `422` for an invalid period.
 type InvalidPeriodError struct {
-	// Detail: Structured error details
+	// Detail: Error details.
 	Detail InvalidPeriodErrorDetail `json:"detail"`
 }
 
-// InvalidPeriodErrorDetail: Structured error detail for invalid period windows.
+// InvalidPeriodErrorDetail: Details of an invalid period.
 type InvalidPeriodErrorDetail struct {
-	// AvailableSince: Earliest public data date for the platform
+	// AvailableSince: First UTC day with public data on the platform or endpoint.
 	AvailableSince *string `json:"available_since,omitempty"`
-	// Error: Error type identifier
+	// Error: Short name of the error.
 	Error string `json:"error"`
-	// Field: Invalid query parameter name
+	// Field: Name of the invalid query parameter.
 	Field *string `json:"field,omitempty"`
-	// MaxDays: Maximum days accepted by the endpoint
+	// MaxDays: Maximum number of days that the endpoint accepts.
 	MaxDays *int64 `json:"max_days,omitempty"`
-	// Message: Human-readable error message
+	// Message: Error message.
 	Message string `json:"message"`
-	// PeriodFrom: Resolved inclusive UTC start date
+	// PeriodFrom: First UTC day of the resolved period.
 	PeriodFrom *string `json:"period_from,omitempty"`
-	// PeriodTo: Resolved inclusive UTC end date
+	// PeriodTo: Last UTC day of the resolved period.
 	PeriodTo *string `json:"period_to,omitempty"`
-	// Platform: Platform identifier
+	// Platform: Platform of the endpoint, such as `reddit`.
 	Platform *string `json:"platform,omitempty"`
-	// RequestedDays: Number of days requested
+	// RequestedDays: Number of days in the requested period.
 	RequestedDays *int64 `json:"requested_days,omitempty"`
-	// RetentionFrom: Earliest date retained for the endpoint
+	// RetentionFrom: First UTC day the endpoint still keeps.
 	RetentionFrom *string `json:"retention_from,omitempty"`
-	// Today: Current UTC date used for validation
+	// Today: Current UTC day of the check.
 	Today *string `json:"today,omitempty"`
-	// Value: Invalid query parameter value
+	// Value: Value of the invalid query parameter.
 	Value json.RawMessage `json:"value,omitempty"`
 }
 
-// InvalidSearchParametersError: Error response for invalid search query parameters.
+// InvalidSearchParametersError: Error `422` for invalid search parameters.
 type InvalidSearchParametersError struct {
-	// Detail: Structured search-parameter error or normalized-query validation message
+	// Detail: The unsupported parameters. When `q` holds nothing but `$` and spaces, it is a message instead.
 	Detail json.RawMessage `json:"detail"`
 }
 
-// InvalidSearchParametersErrorDetail: Structured error detail for unsupported search query parameters.
+// InvalidSearchParametersErrorDetail: Details of search parameters the endpoint does not support.
 type InvalidSearchParametersErrorDetail struct {
-	// Error: Error type identifier
+	// Error: Short name of the error.
 	Error string `json:"error"`
-	// Message: Human-readable error message
+	// Message: Error message.
 	Message string `json:"message"`
-	// UnsupportedParameters: Search query parameters that are not supported
+	// UnsupportedParameters: Query parameters the search does not support.
 	UnsupportedParameters []string `json:"unsupported_parameters"`
 }
 
-// NewsCompareResponse: Comparison of multiple stocks in news.
+// NewsCompareResponse: Comparison of stocks and ETFs on News.
 type NewsCompareResponse struct {
-	// PeriodDays: Analysis period in days
+	// PeriodDays: Number of days in the period, `from` and `to` included. Without `from`, the period has 7 days.
 	PeriodDays int64 `json:"period_days"`
-	// Stocks: Stocks sorted by buzz_score descending
+	// Stocks: Stocks and ETFs, highest `buzz_score` first. The API sorts ties by ticker in ascending order.
 	Stocks []NewsCompareStockItem `json:"stocks"`
 }
 
-// NewsCompareStockItem: Individual stock in news comparison.
+// NewsCompareStockItem: A stock or ETF in a News comparison.
 type NewsCompareStockItem struct {
-	// BearishPct: Percentage of bearish mentions
+	// BearishPct: Percent of rated mentions labeled `negative`, the label for a sentiment score of -0.14 or less. Neutral mentions count toward the total, so `bullish_pct` and `bearish_pct` can add up to less than 100. It is `null` without a rated mention. Only a mention that assesses the company is rated.
 	BearishPct *int64 `json:"bearish_pct,omitempty"`
-	// BullishPct: Percentage of bullish mentions
+	// BullishPct: Percent of rated mentions labeled `positive`, the label for a sentiment score of +0.14 or more. Neutral mentions count toward the total, so `bullish_pct` and `bearish_pct` can add up to less than 100. It is `null` without a rated mention. Only a mention that assesses the company is rated.
 	BullishPct *int64 `json:"bullish_pct,omitempty"`
-	// BuzzScore: Buzz Score (0-100). Asymptotic scaling above 50.
+	// BuzzScore: Buzz Score from 0 to 100. It measures attention, not sentiment. See Buzz Score in the API description. It is `0.0` when the entry has no mentions in the period.
 	BuzzScore *float64 `json:"buzz_score"`
-	// CompanyName: Company or fund name from resolved instrument metadata or the Legacy reference
+	// CompanyName: Company or ETF name, if known.
 	CompanyName *string `json:"company_name,omitempty"`
-	// Mentions: Total mentions in period
+	// Mentions: Number of mentions in the period. An article counts once per company, even when it names several of the company's securities. Repeated copies of one article from one source count once. Copies from other sources count separately. An article that names the company without assessing it counts here and in `source_count`, `trend` and the Buzz Score. It does not count in the sentiment fields.
 	Mentions int64 `json:"mentions"`
-	// SentimentScore: Average sentiment (-1 to +1, null without an assessed mention)
+	// SentimentScore: Average sentiment score of the rated mentions, from -1 bearish to +1 bullish. It is `null` without a rated mention. Only a mention that assesses the company is rated.
 	SentimentScore *float64 `json:"sentiment_score,omitempty"`
-	// SourceCount: Number of distinct news sources with mentions in period
+	// SourceCount: Number of distinct sources with mentions in the period. A source is usually one publisher, as in the `source` filter of the trending endpoints.
 	SourceCount int64 `json:"source_count"`
-	// Ticker: Stock ticker symbol
+	// Ticker: Company or ETF key, such as `AAPL` or `EWG`.
 	Ticker string `json:"ticker"`
-	// Trend: Activity momentum over the current 3 UTC days vs previous 3 UTC days using mentions/articles and source breadth; not price movement. For `from`/`to`, anchors at `to` (or now when `to` is today). Null when no qualifying news data exists.
+	// Trend: Direction of activity, not of price or sentiment. See Trend in the API description. It is `null` when the entry has no mentions in the period.
 	Trend *string `json:"trend,omitempty"`
-	// TrendHistory: Daily buzz scores (oldest→newest). Length follows the resolved period, with a minimum of 7 values when data exists. Empty when no qualifying data exists.
+	// TrendHistory: Buzz Score of each UTC day, oldest first, ending with the `to` day. It is empty when the entry has no mentions in the period. Otherwise it has one value per day of the period but at least 7 values. For a period shorter than 7 days, the first values cover the days before `from`. Each value covers only its own UTC day. A day without activity is `0.0`. The last value covers today so far when the period ends today, so it can differ from `buzz_score`.
 	TrendHistory []float64 `json:"trend_history,omitempty"`
 }
 
-// NewsMarketSentimentDriver: Top asset contributing to the service-level News market sentiment.
+// NewsMarketSentimentDriver: One of the top 5 stocks in the News market sentiment.
 type NewsMarketSentimentDriver struct {
-	// BuzzScore: Asset buzz score in the selected period
+	// BuzzScore: Buzz Score of the stock in the period.
 	BuzzScore *float64 `json:"buzz_score"`
-	// Mentions: News mentions in the selected period
+	// Mentions: Number of mentions in the period.
 	Mentions int64 `json:"mentions"`
-	// SentimentScore: Average news sentiment score for this asset
+	// SentimentScore: Average sentiment score of the stock's rated mentions in the period, from -1 bearish to +1 bullish. It is `null` without a rated mention.
 	SentimentScore *float64 `json:"sentiment_score,omitempty"`
-	// Ticker: Stock ticker symbol
+	// Ticker: Company key of the stock, such as `AAPL`.
 	Ticker string `json:"ticker"`
 }
 
-// NewsMarketSentimentResponse: Service-level News market sentiment across all tracked stocks.
+// NewsMarketSentimentResponse: News market sentiment across all tracked stocks.
 type NewsMarketSentimentResponse struct {
-	// ActiveTickers: Number of tickers with news activity in the selected period
+	// ActiveTickers: Number of tickers with mentions in the period.
 	ActiveTickers int64 `json:"active_tickers"`
-	// BearishPct: Bearish news mention percentage; null without a rated mention
+	// BearishPct: Percent of rated mentions labeled `negative`, the label for a sentiment score of -0.14 or less. Neutral mentions count toward the total, so `bullish_pct` and `bearish_pct` can add up to less than 100. It is `null` without a rated mention.
 	BearishPct *int64 `json:"bearish_pct"`
-	// BullishPct: Bullish news mention percentage; null without a rated mention
+	// BullishPct: Percent of rated mentions labeled `positive`, the label for a sentiment score of +0.14 or more. Neutral mentions count toward the total, so `bullish_pct` and `bearish_pct` can add up to less than 100. It is `null` without a rated mention.
 	BullishPct *int64 `json:"bullish_pct"`
-	// BuzzScore: Service-wide News heat score relative to the service's trailing 90-day baseline. Around 50 = normal coverage heat, higher values = hotter-than-usual coverage.
+	// BuzzScore: Buzz Score of all stock coverage in the news in the period, measured against the platform's activity in the 90 UTC days before the period's last day. About 50 is normal, 65 is high and 80 or more is unusually high. The weights are volume 45%, breadth 25%, engagement 15% and change 15%. Change compares the period with the equally long period before it. News has no engagement, so the API drops that part and scales the other weights to 100. Volume, breadth and change weigh 45/85, 25/85 and 15/85, about 53%, 29% and 18%. The volume part counts mentions. Breadth grows with the number of active tickers and the source spread. The source spread counts only in breadth, with no separate multiplier. Sentiment does not change the score. For a period with volume, the baseline is a set of windows as long as the period. One window ends on each of these 90 days. Only full windows count. If fewer than 7 of these windows have volume, the API instead computes the score like the Buzz Score of a stock, from the platform's totals. That score includes the source spread.
 	BuzzScore *float64 `json:"buzz_score"`
-	// Drivers: Top 5 stocks of the selected period by buzz_score. mentions and sentiment_score cover every day of the period.
+	// Drivers: Top 5 stocks of this platform's `/trending` in the period, with the same `buzz_score`, `mentions` and `sentiment_score`. The list is shorter when fewer stocks have activity.
 	Drivers []NewsMarketSentimentDriver `json:"drivers,omitempty"`
-	// Mentions: News mentions across the selected period
+	// Mentions: Number of mentions of all stocks in the period.
 	Mentions int64 `json:"mentions"`
-	// NegativeCount: Deprecated. Prefer bearish_pct for public analysis; it is a share of assessed mentions, not of mentions. Retained for v1 compatibility.
+	// NegativeCount: Number of mentions labeled `negative`. This field is deprecated. Use `bearish_pct` instead, which is a share of rated mentions, not of all mentions.
 	// Deprecated: Retained for API compatibility.
 	NegativeCount int64 `json:"negative_count"`
-	// NeutralCount: Deprecated. Prefer bullish_pct and bearish_pct for public analysis; they are shares of assessed mentions, not of mentions. Retained for v1 compatibility.
+	// NeutralCount: Number of mentions labeled `neutral`. This field is deprecated. Use `bullish_pct` and `bearish_pct` instead, which are shares of rated mentions, not of all mentions.
 	// Deprecated: Retained for API compatibility.
 	NeutralCount int64 `json:"neutral_count"`
-	// PositiveCount: Deprecated. Prefer bullish_pct for public analysis; it is a share of assessed mentions, not of mentions. Retained for v1 compatibility.
+	// PositiveCount: Number of mentions labeled `positive`. This field is deprecated. Use `bullish_pct` instead, which is a share of rated mentions, not of all mentions.
 	// Deprecated: Retained for API compatibility.
 	PositiveCount int64 `json:"positive_count"`
-	// SentimentScore: Service-wide average news sentiment score; null without a rated mention
+	// SentimentScore: Average sentiment score of all rated mentions in the period, from -1 bearish to +1 bullish. It is `null` without a rated mention.
 	SentimentScore *float64 `json:"sentiment_score,omitempty"`
-	// SourceCount: Exact distinct news-source breadth across the selected UTC period
+	// SourceCount: Number of distinct sources in the period. Each source counts once in the whole period, not once per UTC day. A source is usually one publisher, as in the `source` filter of the trending endpoints.
 	SourceCount int64 `json:"source_count"`
-	// Trend: Activity momentum over the current 3 UTC days vs previous 3 UTC days using mentions/articles and source breadth; not price movement. For `from`/`to`, anchors at `to` (or now when `to` is today).
+	// Trend: Direction of activity, not of price or sentiment. See Trend in the API description.
 	Trend *string `json:"trend,omitempty"`
-	// TrendHistory: Daily service-wide buzz scores (oldest→newest) using the same relative baseline calibration. Length = max(requested_days, 7) for successful requests; windows before platform availability return HTTP 422.
+	// TrendHistory: Market Buzz Score of each UTC day, oldest first, ending with the `to` day. Each value measures its day against the 90 UTC days before that day, so it does not change with the period. It has one value per day of the period but at least 7 values. For a period shorter than 7 days, the first values cover the days before `from`. The last value covers today so far when the period ends today.
 	TrendHistory []float64 `json:"trend_history,omitempty"`
-	// UniqueArticles: Exact distinct article count across the selected UTC period
+	// UniqueArticles: Number of distinct articles in the period. Each article counts once in the whole period, even when it names several stocks.
 	UniqueArticles int64 `json:"unique_articles"`
 }
 
-// NewsRawMentionItem: Raw news mention row for one stock ticker.
+// NewsRawMentionItem: One stored article that mentions the stock.
 type NewsRawMentionItem struct {
-	// ArticleID: Article identifier when available
+	// ArticleID: Article hash of the stored article, a 64-character hex string. Repeated copies of one article from one source share it.
 	ArticleID *string `json:"article_id,omitempty"`
-	// Author: Public article author/byline when available
+	// Author: Author or byline published with the article, if known.
 	Author *string `json:"author,omitempty"`
-	// CreatedUTC: ISO timestamp of creation when available
+	// CreatedUTC: UTC time when the article was published, if known.
 	CreatedUTC *string `json:"created_utc,omitempty"`
-	// SentimentLabel: Sentiment label (positive/negative/neutral); null for a mention that is not assessed
+	// SentimentLabel: Sentiment label: `positive`, `negative` or `neutral`. It is `null` when the article names the company without assessing it. It comes from the stored `sentiment_score`. A score of +0.14 or more is `positive`, -0.14 or less is `negative` and anything between is `neutral`. A mention stored under an earlier rule can keep its old label.
 	SentimentLabel *string `json:"sentiment_label,omitempty"`
-	// SentimentScore: Sentiment score (-1 to +1); null for a mention without target evidence, which is not assessed
+	// SentimentScore: Sentiment score of the mention, from -1 bearish to +1 bullish. It is `null` when the article names the company without assessing it.
 	SentimentScore *float64 `json:"sentiment_score,omitempty"`
-	// Source: Source publication identifier
+	// Source: Source ID of the article, usually its publisher. The `source` filter of the trending endpoints uses the same IDs.
 	Source string `json:"source"`
-	// Summary: Article summary
+	// Summary: Summary of the article.
 	Summary *string `json:"summary,omitempty"`
-	// TextSnippet: Stored article snippet (truncated at ingestion time)
+	// TextSnippet: Stored snippet of the article. It is the start of the article, at most 1500 characters, cut at a word boundary when possible.
 	TextSnippet string `json:"text_snippet"`
-	// Title: Article title
+	// Title: Title of the article.
 	Title *string `json:"title,omitempty"`
-	// URL: Article URL
+	// URL: URL of the article.
 	URL *string `json:"url,omitempty"`
 }
 
-// NewsRawMentionsResponse: Paginated raw news mentions for a single stock ticker.
+// NewsRawMentionsResponse: A page of the stored mentions of one stock or ETF.
 type NewsRawMentionsResponse struct {
-	// Count: Total number of matching raw rows before limit and offset are applied; only the requested page is returned
+	// Count: Number of matching mentions before `limit` and `offset`. `results` holds only the requested page.
 	Count int64 `json:"count"`
-	// PeriodDays: Lookback window used for the query
+	// PeriodDays: Number of days in the period.
 	PeriodDays int64 `json:"period_days"`
-	// Results: Raw news mention rows ordered by newest first
+	// Results: Articles, newest first.
 	Results []NewsRawMentionItem `json:"results"`
-	// Ticker: Stock ticker symbol
+	// Ticker: Company or ETF key, such as `AAPL` or `EWG`.
 	Ticker string `json:"ticker"`
 }
 
-// NewsSearchResponse: Search response for news assets.
+// NewsSearchResponse: Results of a News search.
 type NewsSearchResponse struct {
-	// Count: Total number of matching results before the limit is applied
+	// Count: Number of matches before `limit`.
 	Count int64 `json:"count"`
-	// PeriodDays: Fixed lookback window used for each summary block
+	// PeriodDays: Number of days the `summary` covers. It is always 7.
 	PeriodDays int64 `json:"period_days"`
-	// Query: Original search query
+	// Query: Search query as sent.
 	Query string `json:"query"`
-	// Results: Top matching stocks capped by the requested limit
+	// Results: Matches in sort order, at most `limit`.
 	Results []NewsSearchResultItem `json:"results"`
 }
 
-// NewsSearchResultItem: Individual news search result item.
+// NewsSearchResultItem: A stock or ETF that matches the search.
 type NewsSearchResultItem struct {
-	// Aliases: Configured News graph matching terms, including terms with no mentions in the summary window; article acceptance also depends on worker safety and context checks
+	// Aliases: Terms News matches in articles. Context checks decide whether a match counts.
 	Aliases []string `json:"aliases,omitempty"`
-	// Country: Country of headquarters
+	// Country: Country of the company's headquarters.
 	Country *string `json:"country,omitempty"`
-	// Exchange: Stock exchange (NYSE, NASDAQ, etc.)
+	// Exchange: Exchange of the listing, such as `NYSE` or `NASDAQ`. It is `Unknown` when the exchange is not known.
 	Exchange *string `json:"exchange,omitempty"`
-	// Name: Company name
+	// Name: Company or ETF name.
 	Name string `json:"name"`
-	// Sector: Industry sector
+	// Sector: Sector of the company.
 	Sector *string `json:"sector,omitempty"`
-	// Summary: Last-7-days news summary for this asset
+	// Summary: News activity of the last 7 UTC days.
 	Summary NewsSearchSummary `json:"summary"`
-	// Ticker: Stock ticker symbol
+	// Ticker: Company or ETF key, such as `AAPL` or `EWG`.
 	Ticker string `json:"ticker"`
-	// Type: Asset type (Stock, ETF, etc.)
+	// Type: Asset type, such as `Stock` or `ETF`. It defaults to `Stock`.
 	Type *string `json:"type,omitempty"`
 }
 
-// NewsSearchSummary: Compact last-7-days summary attached to news search results.
+// NewsSearchSummary: News activity of a match in the last 7 UTC days.
 type NewsSearchSummary struct {
-	// BuzzScore: Buzz score over the last 7 UTC calendar days
+	// BuzzScore: Buzz Score from 0 to 100. It measures attention, not sentiment. See Buzz Score in the API description.
 	BuzzScore *float64 `json:"buzz_score"`
-	// Mentions: News mentions in the last 7 UTC calendar days
+	// Mentions: Number of mentions in the last 7 UTC days. An article counts once per company, even when it names several of the company's securities. Repeated copies of one article from one source count once. Copies from other sources count separately. An article that names the company without assessing it counts here and in `source_count`, `trend` and the Buzz Score. It does not count in the sentiment fields.
 	Mentions int64 `json:"mentions"`
-	// SentimentScore: Average sentiment score over the last 7 UTC calendar days
+	// SentimentScore: Average sentiment score of the rated mentions, from -1 bearish to +1 bullish. It is `null` without a rated mention. Only a mention that assesses the company is rated.
 	SentimentScore *float64 `json:"sentiment_score,omitempty"`
-	// Trend: Activity momentum over the current 3 UTC days vs previous 3 UTC days using mentions/articles and source breadth; not price movement. For `from`/`to`, anchors at `to` (or now when `to` is today).
+	// Trend: Direction of activity, not of price or sentiment. See Trend in the API description.
 	Trend *string `json:"trend,omitempty"`
 }
 
-// NewsSourceCount: News source contributor metrics for a stock detail response.
+// NewsSourceCount: A source of the stock's mentions, with its metrics in the period.
 type NewsSourceCount struct {
-	// BuzzScore: Contributor-level buzz score for this source in the selected period
+	// BuzzScore: Buzz Score of the stock in this source's articles in the period. It uses only mentions, not the other parts of the Buzz Score. It is `null` when the stored daily data does not cover all mentions of this source.
 	BuzzScore *float64 `json:"buzz_score,omitempty"`
-	// Count: Deprecated alias for mentions. Use mentions instead.
+	// Count: Deprecated copy of `mentions`. Use `mentions` instead.
 	// Deprecated: Retained for API compatibility.
 	Count int64 `json:"count"`
-	// Mentions: Mentions from this source
+	// Mentions: Number of mentions from this source in the period.
 	Mentions int64 `json:"mentions"`
-	// SentimentScore: Average sentiment score for this source in the selected period
+	// SentimentScore: Average sentiment score of this source's rated mentions in the period, from -1 bearish to +1 bullish. It is `null` without a rated mention or when the stored daily data does not cover all mentions of this source.
 	SentimentScore *float64 `json:"sentiment_score,omitempty"`
-	// Source: News source identifier
+	// Source: Source ID, usually of one publisher. The `source` filter of the trending endpoints uses the same IDs.
 	Source string `json:"source"`
 }
 
-// NewsStatsResponse: News service statistics.
+// NewsStatsResponse: Size of the News dataset.
 type NewsStatsResponse struct {
-	// MentionsToday: News mention rows created since today's UTC midnight
+	// MentionsToday: Number of mentions from articles published since 00:00 UTC today.
 	MentionsToday *int64 `json:"mentions_today,omitempty"`
-	// SupportedTickers: Number of supported public tickers in the News reference catalog
+	// SupportedTickers: Number of company and ETF keys that News Stocks supports.
 	SupportedTickers int64 `json:"supported_tickers"`
-	// TotalMentions: All-time number of stored news stock mentions
+	// TotalMentions: Number of news mentions, all time.
 	TotalMentions int64 `json:"total_mentions"`
-	// UniqueTickers: Number of unique tickers with news mentions
+	// UniqueTickers: Number of distinct tickers with stored mentions.
 	UniqueTickers int64 `json:"unique_tickers"`
-	// UniqueTickersToday: Unique tickers with news mention rows since today's UTC midnight
+	// UniqueTickersToday: Number of distinct tickers with mentions from articles published since 00:00 UTC today.
 	UniqueTickersToday *int64 `json:"unique_tickers_today,omitempty"`
 }
 
-// NewsStockSentiment: Detailed sentiment analysis for a specific stock ticker from news mentions.
+// NewsStockSentiment: News activity and sentiment of one stock or ETF in the period.
 type NewsStockSentiment struct {
-	// BearishPct: Percentage of bearish mentions
+	// BearishPct: Percent of rated mentions labeled `negative`, the label for a sentiment score of -0.14 or less. Neutral mentions count toward the total, so `bullish_pct` and `bearish_pct` can add up to less than 100. It is `null` without a rated mention. Only a mention that assesses the company is rated.
 	BearishPct *int64 `json:"bearish_pct,omitempty"`
-	// BullishPct: Percentage of bullish mentions
+	// BullishPct: Percent of rated mentions labeled `positive`, the label for a sentiment score of +0.14 or more. Neutral mentions count toward the total, so `bullish_pct` and `bearish_pct` can add up to less than 100. It is `null` without a rated mention. Only a mention that assesses the company is rated.
 	BullishPct *int64 `json:"bullish_pct,omitempty"`
-	// BuzzScore: Buzz Score (0-100). Asymptotic scaling above 50.
+	// BuzzScore: Buzz Score from 0 to 100. It measures attention, not sentiment. See Buzz Score in the API description.
 	BuzzScore *float64 `json:"buzz_score,omitempty"`
-	// CompanyName: Company or fund name from resolved instrument metadata or the Legacy reference (null if unavailable)
+	// CompanyName: Company or ETF name, if known.
 	CompanyName *string `json:"company_name,omitempty"`
-	// DailyTrend: Daily mention breakdown for the selected period, with sentiment and buzz_score
+	// DailyTrend: Mentions, sentiment and Buzz Score of each UTC day in the period, newest first. A day without mentions has no entry.
 	DailyTrend []DailyTrendItem `json:"daily_trend,omitempty"`
-	// Found: Legacy v1 data-availability flag. `true` means this service has qualifying data for this asset/window. `false` means the asset is supported, but this service has no qualifying data for the requested window. Planned for removal in v2.
+	// Found: `true` when this platform has data for the asset in the period. It is `false` when the asset is supported but has no data in the period. For an unsupported asset, the API returns `404` with the error code `unsupported_ticker`. This field is deprecated. The v2 API drops it. Use `buzz_score` instead, which is `null` when the asset has no data in the period.
 	// Deprecated: Retained for API compatibility.
 	Found bool `json:"found"`
-	// Mentions: Total mentions in the selected period
+	// Mentions: Number of mentions in the period. An article counts once per company, even when it names several of the company's securities. Repeated copies of one article from one source count once. Copies from other sources count separately. An article that names the company without assessing it counts here and in `source_count`, `trend` and the Buzz Score. It does not count in the sentiment fields.
 	Mentions *int64 `json:"mentions,omitempty"`
-	// NegativeCount: Deprecated. Prefer bearish_pct for public analysis; it is a share of assessed mentions, not of mentions. Retained for v1 compatibility.
+	// NegativeCount: Number of mentions labeled `negative`. This field is deprecated. Use `bearish_pct` instead, which is a share of rated mentions, not of all mentions.
 	// Deprecated: Retained for API compatibility.
 	NegativeCount *int64 `json:"negative_count,omitempty"`
-	// NeutralCount: Deprecated. Prefer bullish_pct and bearish_pct for public analysis; they are shares of assessed mentions, not of mentions. Retained for v1 compatibility.
+	// NeutralCount: Number of mentions labeled `neutral`. This field is deprecated. Use `bullish_pct` and `bearish_pct` instead, which are shares of rated mentions, not of all mentions.
 	// Deprecated: Retained for API compatibility.
 	NeutralCount *int64 `json:"neutral_count,omitempty"`
-	// PeriodDays: Analysis period in days
+	// PeriodDays: Number of days in the period.
 	PeriodDays *int64 `json:"period_days,omitempty"`
-	// PositiveCount: Deprecated. Prefer bullish_pct for public analysis; it is a share of assessed mentions, not of mentions. Retained for v1 compatibility.
+	// PositiveCount: Number of mentions labeled `positive`. This field is deprecated. Use `bullish_pct` instead, which is a share of rated mentions, not of all mentions.
 	// Deprecated: Retained for API compatibility.
 	PositiveCount *int64 `json:"positive_count,omitempty"`
-	// SentimentScore: Average sentiment score (-1 bearish to +1 bullish)
+	// SentimentScore: Average sentiment score of the rated mentions, from -1 bearish to +1 bullish. It is `null` without a rated mention. Only a mention that assesses the company is rated.
 	SentimentScore *float64 `json:"sentiment_score,omitempty"`
-	// SourceCount: Number of sources with mentions
+	// SourceCount: Number of distinct sources with mentions in the period. A source is usually one publisher, as in the `source` filter of the trending endpoints.
 	SourceCount *int64 `json:"source_count,omitempty"`
-	// Ticker: Stock ticker symbol
+	// Ticker: Company or ETF key, such as `AAPL` or `EWG`.
 	Ticker string `json:"ticker"`
-	// TopMentions: Top news mentions from the selected period, ranked by recency
+	// TopMentions: The 10 newest mentions of the period, newest first. An article that names the company without assessing it has `null` in `sentiment_score` and `sentiment_label`.
 	TopMentions []NewsTopMention `json:"top_mentions,omitempty"`
-	// TopSources: Top sources by mention count
+	// TopSources: Top 5 sources by mentions.
 	TopSources []NewsSourceCount `json:"top_sources,omitempty"`
-	// Trend: Activity momentum over the current 3 UTC days vs previous 3 UTC days using mentions/articles and source breadth; not price movement. For `from`/`to`, anchors at `to` (or now when `to` is today).
+	// Trend: Direction of activity, not of price or sentiment. See Trend in the API description.
 	Trend *string `json:"trend,omitempty"`
+	// Type: Type of the asset the key names: `stock` for a company or `etf` for an ETF. The `type` filter of `/trending` uses these values too. Every response of this endpoint has this field. The key itself never shows the type. Values: stock, etf.
+	Type string `json:"type"`
 }
 
-// NewsTopMention: Top mention item from news.
+// NewsTopMention: One article that mentions the stock.
 type NewsTopMention struct {
-	// CreatedUTC: ISO timestamp of creation
+	// CreatedUTC: UTC time when the article was published, as an ISO 8601 timestamp.
 	CreatedUTC string `json:"created_utc"`
-	// SentimentLabel: Sentiment label (positive/negative/neutral); null when the article names the company without assessing it
+	// SentimentLabel: Sentiment label: `positive`, `negative` or `neutral`. It is `null` when the article names the company without assessing it. It comes from the stored `sentiment_score`. A score of +0.14 or more is `positive`, -0.14 or less is `negative` and anything between is `neutral`. A mention stored under an earlier rule can keep its old label.
 	SentimentLabel *string `json:"sentiment_label"`
-	// SentimentScore: Sentiment score (-1 to +1); null when the article names the company without assessing it
+	// SentimentScore: Sentiment score of the mention, from -1 bearish to +1 bullish. It is `null` when the article names the company without assessing it.
 	SentimentScore *float64 `json:"sentiment_score"`
-	// Source: Source publication identifier
+	// Source: Source ID of the article, usually its publisher. The `source` filter of the trending endpoints uses the same IDs.
 	Source string `json:"source"`
-	// TextSnippet: Excerpt from the mention
+	// TextSnippet: Excerpt of the article.
 	TextSnippet string `json:"text_snippet"`
 }
 
-// NewsTrendingCountry: Trending country with aggregated buzz metrics from news.
+// NewsTrendingCountry: A country in the News trending list.
 type NewsTrendingCountry struct {
-	// BearishPct: Percentage of bearish mentions; null without a rated mention
+	// BearishPct: Percent of rated mentions labeled `negative`, the label for a sentiment score of -0.14 or less. Neutral mentions count toward the total, so `bullish_pct` and `bearish_pct` can add up to less than 100. It is `null` without a rated mention.
 	BearishPct *int64 `json:"bearish_pct"`
-	// BullishPct: Percentage of bullish mentions; null without a rated mention
+	// BullishPct: Percent of rated mentions labeled `positive`, the label for a sentiment score of +0.14 or more. Neutral mentions count toward the total, so `bullish_pct` and `bearish_pct` can add up to less than 100. It is `null` without a rated mention.
 	BullishPct *int64 `json:"bullish_pct"`
-	// BuzzScore: Aggregated Buzz Score (0-100)
+	// BuzzScore: Buzz Score from 0 to 100. It measures attention, not sentiment. See Buzz Score in the API description. The API computes it like the Buzz Score of a stock, from the summed mentions of the sector's or country's stocks. The source spread and the trend part use the same sums.
 	BuzzScore float64 `json:"buzz_score"`
-	// Country: Country name
+	// Country: Name of the country.
 	Country string `json:"country"`
-	// Mentions: Total mentions
+	// Mentions: Number of mentions of the sector's or country's stocks in the period.
 	Mentions int64 `json:"mentions"`
-	// SentimentScore: Weighted average sentiment (-1 bearish to +1 bullish); null without a rated mention
+	// SentimentScore: Average sentiment score of the rated mentions of the sector's or country's stocks, from -1 bearish to +1 bullish. Each rated mention counts once, so a stock with more of them weighs more. It is `null` without a rated mention.
 	SentimentScore *float64 `json:"sentiment_score"`
-	// SourceCount: Number of distinct news sources with mentions
+	// SourceCount: Number of distinct sources with mentions in the period. A source is usually one publisher, as in the `source` filter of the trending endpoints.
 	SourceCount int64 `json:"source_count"`
-	// TopTickers: Top 5 tickers by mentions
+	// TopTickers: Top 5 tickers by mentions.
 	TopTickers []string `json:"top_tickers"`
-	// Trend: Activity momentum over the current 3 UTC days vs previous 3 UTC days using mentions/articles and source breadth; not price movement. For `from`/`to`, anchors at `to` (or now when `to` is today). Values: rising, falling, stable.
+	// Trend: Direction of activity, not of price or sentiment. See Trend in the API description. Values: rising, falling, stable.
 	Trend string `json:"trend"`
-	// TrendHistory: Daily dimension buzz scores (oldest to newest). Length follows the resolved period, with a minimum of 7 values. Every slot describes only its UTC calendar day. The live final value describes today so far and can differ from period buzz_score. Closed historical windows end at `to`.
+	// TrendHistory: Buzz Score of each UTC day, oldest first, ending with the `to` day. It has one value per day of the period but at least 7 values. For a period shorter than 7 days, the first values cover the days before `from`. Each value covers only its own UTC day. A day without activity is `0.0`. The last value covers today so far when the period ends today, so it can differ from `buzz_score`. With a `source` filter, the history counts only the mentions from that source.
 	TrendHistory []float64 `json:"trend_history"`
-	// UniqueTickers: Number of unique tickers mentioned
+	// UniqueTickers: Number of distinct tickers with mentions in the period.
 	UniqueTickers int64 `json:"unique_tickers"`
 }
 
-// NewsTrendingSector: Trending sector with aggregated buzz metrics from news.
+// NewsTrendingSector: A sector in the News trending list.
 type NewsTrendingSector struct {
-	// BearishPct: Percentage of bearish mentions; null without a rated mention
+	// BearishPct: Percent of rated mentions labeled `negative`, the label for a sentiment score of -0.14 or less. Neutral mentions count toward the total, so `bullish_pct` and `bearish_pct` can add up to less than 100. It is `null` without a rated mention.
 	BearishPct *int64 `json:"bearish_pct"`
-	// BullishPct: Percentage of bullish mentions; null without a rated mention
+	// BullishPct: Percent of rated mentions labeled `positive`, the label for a sentiment score of +0.14 or more. Neutral mentions count toward the total, so `bullish_pct` and `bearish_pct` can add up to less than 100. It is `null` without a rated mention.
 	BullishPct *int64 `json:"bullish_pct"`
-	// BuzzScore: Aggregated Buzz Score (0-100)
+	// BuzzScore: Buzz Score from 0 to 100. It measures attention, not sentiment. See Buzz Score in the API description. The API computes it like the Buzz Score of a stock, from the summed mentions of the sector's or country's stocks. The source spread and the trend part use the same sums.
 	BuzzScore float64 `json:"buzz_score"`
-	// Mentions: Total mentions
+	// Mentions: Number of mentions of the sector's or country's stocks in the period.
 	Mentions int64 `json:"mentions"`
-	// Sector: Industry sector name
+	// Sector: Name of the sector.
 	Sector string `json:"sector"`
-	// SentimentScore: Weighted average sentiment (-1 bearish to +1 bullish); null without a rated mention
+	// SentimentScore: Average sentiment score of the rated mentions of the sector's or country's stocks, from -1 bearish to +1 bullish. Each rated mention counts once, so a stock with more of them weighs more. It is `null` without a rated mention.
 	SentimentScore *float64 `json:"sentiment_score"`
-	// SourceCount: Number of distinct news sources with mentions
+	// SourceCount: Number of distinct sources with mentions in the period. A source is usually one publisher, as in the `source` filter of the trending endpoints.
 	SourceCount int64 `json:"source_count"`
-	// TopTickers: Top 5 tickers by mentions
+	// TopTickers: Top 5 tickers by mentions.
 	TopTickers []string `json:"top_tickers"`
-	// Trend: Activity momentum over the current 3 UTC days vs previous 3 UTC days using mentions/articles and source breadth; not price movement. For `from`/`to`, anchors at `to` (or now when `to` is today). Values: rising, falling, stable.
+	// Trend: Direction of activity, not of price or sentiment. See Trend in the API description. Values: rising, falling, stable.
 	Trend string `json:"trend"`
-	// TrendHistory: Daily dimension buzz scores (oldest to newest). Length follows the resolved period, with a minimum of 7 values. Every slot describes only its UTC calendar day. The live final value describes today so far and can differ from period buzz_score. Closed historical windows end at `to`.
+	// TrendHistory: Buzz Score of each UTC day, oldest first, ending with the `to` day. It has one value per day of the period but at least 7 values. For a period shorter than 7 days, the first values cover the days before `from`. Each value covers only its own UTC day. A day without activity is `0.0`. The last value covers today so far when the period ends today, so it can differ from `buzz_score`. With a `source` filter, the history counts only the mentions from that source.
 	TrendHistory []float64 `json:"trend_history"`
-	// UniqueTickers: Number of unique tickers mentioned
+	// UniqueTickers: Number of distinct tickers with mentions in the period.
 	UniqueTickers int64 `json:"unique_tickers"`
 }
 
-// NewsTrendingStock: Trending stock with buzz metrics from news sources.
+// NewsTrendingStock: A stock or ETF in the News trending list.
 type NewsTrendingStock struct {
-	// BearishPct: Percentage of bearish mentions; null without a rated mention
+	// BearishPct: Percent of rated mentions labeled `negative`, the label for a sentiment score of -0.14 or less. Neutral mentions count toward the total, so `bullish_pct` and `bearish_pct` can add up to less than 100. It is `null` without a rated mention. Only a mention that assesses the company is rated.
 	BearishPct *int64 `json:"bearish_pct"`
-	// BullishPct: Percentage of bullish mentions; null without a rated mention
+	// BullishPct: Percent of rated mentions labeled `positive`, the label for a sentiment score of +0.14 or more. Neutral mentions count toward the total, so `bullish_pct` and `bearish_pct` can add up to less than 100. It is `null` without a rated mention. Only a mention that assesses the company is rated.
 	BullishPct *int64 `json:"bullish_pct"`
-	// BuzzScore: Buzz Score (0-100). Asymptotic scaling above 50.
+	// BuzzScore: Buzz Score from 0 to 100. It measures attention, not sentiment. See Buzz Score in the API description.
 	BuzzScore float64 `json:"buzz_score"`
-	// CompanyName: Company or fund name from resolved instrument metadata or the Legacy reference (null if unavailable)
+	// CompanyName: Company or ETF name, if known.
 	CompanyName *string `json:"company_name,omitempty"`
-	// Mentions: Total number of mentions
+	// Mentions: Number of mentions in the period. An article counts once per company, even when it names several of the company's securities. Repeated copies of one article from one source count once. Copies from other sources count separately. An article that names the company without assessing it counts here and in `source_count`, `trend` and the Buzz Score. It does not count in the sentiment fields.
 	Mentions int64 `json:"mentions"`
-	// SentimentScore: Average sentiment score (-1 bearish to +1 bullish); null without a rated mention
+	// SentimentScore: Average sentiment score of the rated mentions, from -1 bearish to +1 bullish. It is `null` without a rated mention. Only a mention that assesses the company is rated.
 	SentimentScore *float64 `json:"sentiment_score"`
-	// SourceCount: Number of distinct news sources with mentions
+	// SourceCount: Number of distinct sources with mentions in the period. A source is usually one publisher, as in the `source` filter of the trending endpoints.
 	SourceCount int64 `json:"source_count"`
-	// Ticker: Stock ticker symbol
+	// Ticker: Company or ETF key, such as `AAPL` or `EWG`.
 	Ticker string `json:"ticker"`
-	// Trend: Activity momentum over the current 3 UTC days vs previous 3 UTC days using mentions/articles and source breadth; not price movement. For `from`/`to`, anchors at `to` (or now when `to` is today). Values: rising, falling, stable.
+	// Trend: Direction of activity, not of price or sentiment. See Trend in the API description. Values: rising, falling, stable.
 	Trend string `json:"trend"`
-	// TrendHistory: Daily buzz scores (oldest→newest). Length follows the resolved period, with a minimum of 7 values. Values 0-100.
+	// TrendHistory: Buzz Score of each UTC day, oldest first, ending with the `to` day. It has one value per day of the period but at least 7 values. For a period shorter than 7 days, the first values cover the days before `from`. Each value covers only its own UTC day. A day without activity is `0.0`. The last value covers today so far when the period ends today, so it can differ from `buzz_score`.
 	TrendHistory []float64 `json:"trend_history,omitempty"`
 }
 
-// PolymarketCompareResponse: Response for compare endpoint.
+// PolymarketCompareResponse: Comparison of stocks and ETFs on Polymarket.
 type PolymarketCompareResponse struct {
-	// PeriodDays: Analysis period in days
+	// PeriodDays: Number of days in the period, `from` and `to` included. Without `from`, the period has 7 days.
 	PeriodDays int64 `json:"period_days"`
-	// Stocks: Stocks sorted by buzz_score descending
+	// Stocks: Stocks and ETFs, highest `buzz_score` first. The API sorts ties by ticker in ascending order.
 	Stocks []PolymarketCompareStockItem `json:"stocks"`
 }
 
-// PolymarketCompareStockItem: Single stock item for Polymarket compare endpoint.
+// PolymarketCompareStockItem: A stock or ETF in a Polymarket comparison.
 type PolymarketCompareStockItem struct {
-	// BearishPct: Outcome-aware bearish market percentage
+	// BearishPct: Percent of the classified market observations that are bearish. Each market counts once for every UTC day it is observed, so one market can count on several days. The API classifies each observation as bullish, bearish or neutral from the market price and from whether YES is bullish or bearish for the stock. An observation without a known direction or price counts as neutral. It is `null` when the stock has no trades and no price signal in the period.
 	BearishPct *int64 `json:"bearish_pct,omitempty"`
-	// BullishPct: Outcome-aware bullish market percentage
+	// BullishPct: Percent of the classified market observations that are bullish. Each market counts once for every UTC day it is observed, so one market can count on several days. The API classifies each observation as bullish, bearish or neutral from the market price and from whether YES is bullish or bearish for the stock. An observation without a known direction or price counts as neutral. It is `null` when the stock has no trades and no price signal in the period.
 	BullishPct *int64 `json:"bullish_pct,omitempty"`
-	// BuzzScore: Buzz score (0-100)
+	// BuzzScore: Buzz Score from 0 to 100. It measures attention, not sentiment. See Buzz Score in the API description.
 	BuzzScore *float64 `json:"buzz_score"`
-	// CompanyName: Instrument Graph company name; the product name for an ETF; null for a key that is not a Graph key
+	// CompanyName: Company or ETF name. It is `null` when the entry is not a company or ETF key.
 	CompanyName *string `json:"company_name,omitempty"`
-	// CurrentMarketCount: Number of currently open markets in the latest UTC-day snapshot for ticker; use this for live-only market breadth
+	// CurrentMarketCount: Number of the stock's markets that are open in the snapshots of the period's last UTC day. For the number of open markets, use this field, not `market_count`. A market is open when Polymarket marks it active and not closed and its `end_date` has not passed.
 	CurrentMarketCount int64 `json:"current_market_count"`
-	// MarketCount: Distinct markets that existed for ticker within the selected UTC window, counted by market-catalog lifetime overlap
+	// MarketCount: Number of the stock's distinct markets whose lifetime overlaps the period. The lifetime of a market comes from the API's market catalog. It starts at the market's first listing or its start date, whichever is earlier. A closed market ends at its closing time. Without a closing time, it ends at its scheduled end. Any other market ends at its scheduled end or its last listing, whichever is later. An active market without a scheduled end lasts until now.
 	MarketCount int64 `json:"market_count"`
-	// SentimentScore: Orderbook-aware implied sentiment; null when no directional sentiment evidence exists in the selected period
+	// SentimentScore: Sentiment implied by the prices of the stock's markets, from -1 bearish to +1 bullish. It uses order book prices where available. It is `null` when the period has no directional sentiment evidence.
 	SentimentScore *float64 `json:"sentiment_score,omitempty"`
-	// Ticker: Instrument Graph key: the company key for a stock (AAPL, BNY), the product key for an ETF (EWG)
+	// Ticker: Company or ETF key, such as `AAPL` or `EWG`.
 	Ticker string `json:"ticker"`
-	// TotalLiquidity: Windowed aggregated liquidity signal in USD over the selected period; not a current snapshot
+	// TotalLiquidity: Sum of the daily liquidity balances in USD over the period, not a current snapshot. See Buzz Score in the API description.
 	TotalLiquidity float64 `json:"total_liquidity"`
-	// TradeCount: Trade count in selected period
+	// TradeCount: Number of trades in the period.
 	TradeCount int64 `json:"trade_count"`
-	// Trend: Flow momentum over the current 3 UTC days vs previous 3 UTC days using trades, volume, market breadth and liquidity; not price movement. For `from`/`to`, anchors at `to` (or now when `to` is today). Null when no qualifying activity exists.
+	// Trend: Direction of activity, not of price or sentiment. See Trend in the API description. It is `null` when the stock has no trades and no price signal in the period.
 	Trend *string `json:"trend,omitempty"`
-	// TrendHistory: Recent buzz history (oldest→newest). Length follows the resolved period, with a minimum of 7 values when data exists. Closed historical windows end at `to`. Empty when no qualifying data exists.
+	// TrendHistory: Buzz Score of each UTC day, oldest first, ending with the `to` day. It is empty when the stock has no trades and no price signal in the period. Otherwise it has one value per day of the period but at least 7 values. For a period shorter than 7 days, the first values cover the days before `from`. Each value covers only its own UTC day. A day without activity is `0.0`. The last value covers today so far when the period ends today, so it can differ from `buzz_score`.
 	TrendHistory []float64 `json:"trend_history,omitempty"`
-	// UniqueTraders: Exact distinct union of observed proxy and explicit maker wallet hashes for the delivered scope and UTC window; null when retained wallet-level trades do not fully cover the window; not a complete market-wide participant census
+	// UniqueTraders: Number of distinct wallets that traded the stock's markets in the period. A wallet counts once in the whole period, not once per UTC day. The count includes the proxy wallet of each observed trade and each maker wallet that a trade names. It is `null` when the stored wallet-level trades do not cover the whole period. It is not a complete count of all traders in these markets.
 	UniqueTraders *int64 `json:"unique_traders,omitempty"`
 }
 
-// PolymarketDailyTrendItem: Daily trend item for stock detail endpoint.
+// PolymarketDailyTrendItem: Polymarket activity of the stock on one UTC day.
 type PolymarketDailyTrendItem struct {
-	// BearishPct: Outcome-aware bearish market-direction percentage for this date
+	// BearishPct: Percent of the classified markets of the UTC day that are bearish. The API classifies each market as bullish, bearish or neutral from its price and from whether YES is bullish or bearish for the stock. A market without a known direction or price counts as neutral.
 	BearishPct *int64 `json:"bearish_pct,omitempty"`
-	// BullishPct: Outcome-aware bullish market-direction percentage for this date
+	// BullishPct: Percent of the classified markets of the UTC day that are bullish. The API classifies each market as bullish, bearish or neutral from its price and from whether YES is bullish or bearish for the stock. A market without a known direction or price counts as neutral.
 	BullishPct *int64 `json:"bullish_pct,omitempty"`
-	// BuzzScore: Buzz score on this date; null when neither a daily aggregate nor a live fallback could be computed for this date
+	// BuzzScore: Buzz Score of the UTC day. It is `null` when the API has neither a stored score for the day nor the data to compute one.
 	BuzzScore *float64 `json:"buzz_score,omitempty"`
-	// Date: Date in YYYY-MM-DD format
+	// Date: UTC day, as `YYYY-MM-DD`.
 	Date string `json:"date"`
-	// SentimentScore: Outcome-aware implied sentiment on this date; can come from orderbook evidence or legacy traded price evidence, null when no sentiment evidence exists
+	// SentimentScore: Sentiment implied by the market prices of the UTC day, from -1 bearish to +1 bullish. It combines each price with whether YES is bullish or bearish for the stock. It comes from order book prices or, on older days, from traded prices. It is `null` without sentiment evidence.
 	SentimentScore *float64 `json:"sentiment_score,omitempty"`
-	// TradeCount: Trade count on this date
+	// TradeCount: Number of trades on the UTC day.
 	TradeCount int64 `json:"trade_count"`
 }
 
-// PolymarketHealthResponse: Polymarket health response.
+// PolymarketHealthResponse: Health of the Polymarket platform.
 type PolymarketHealthResponse struct {
-	// Error: Error message when unhealthy
+	// Error: Error message when the platform is unhealthy.
 	Error *string `json:"error,omitempty"`
-	// Scheduler: Polymarket worker status
+	// Scheduler: Status of data collection.
 	Scheduler *PolymarketSchedulerStatus `json:"scheduler,omitempty"`
-	// Service: Service identifier
+	// Service: Identifier of the platform, always `polymarket-stocks`.
 	Service string `json:"service"`
-	// Status: Current health status
+	// Status: `unhealthy` when the database cannot be read, otherwise `healthy`.
 	Status string `json:"status"`
-	// TickersTracked: Distinct tickers observed in the most recent scrape cycle. Null when the counters cannot be read; see scheduler.note.
+	// TickersTracked: Number of distinct tickers that the health check counts. The `200` response text of each health endpoint says which ones and what a failed read of the counters returns.
 	TickersTracked *int64 `json:"tickers_tracked,omitempty"`
-	// TotalMentions: Mentions observed in the most recent scrape cycle. Null when the counters cannot be read; see scheduler.note.
+	// TotalMentions: Number of mentions that the health check counts. The `200` response text of each health endpoint says which ones and what a failed read of the counters returns.
 	TotalMentions *int64 `json:"total_mentions,omitempty"`
-	// Version: API version
+	// Version: API version.
 	Version string `json:"version"`
 }
 
-// PolymarketMarketSentimentDriver: Top asset contributing to the service-level Polymarket market sentiment.
+// PolymarketMarketSentimentDriver: One of the top 5 stocks in the Polymarket market sentiment.
 type PolymarketMarketSentimentDriver struct {
-	// BuzzScore: Asset buzz score in the selected period
+	// BuzzScore: Buzz Score of the stock in the period.
 	BuzzScore *float64 `json:"buzz_score"`
-	// SentimentScore: Implied sentiment score for this asset in the selected period
+	// SentimentScore: Sentiment implied by the stock's market prices in the period, from -1 bearish to +1 bullish.
 	SentimentScore *float64 `json:"sentiment_score,omitempty"`
-	// Ticker: Instrument Graph key: the company key for a stock (AAPL, BNY), the product key for an ETF (EWG)
+	// Ticker: Company key of the stock, such as `AAPL`.
 	Ticker string `json:"ticker"`
-	// TradeCount: Trade count for this asset in the selected period
+	// TradeCount: Number of trades in the period.
 	TradeCount int64 `json:"trade_count"`
 }
 
-// PolymarketMarketSentimentResponse: Service-level Polymarket market sentiment across all tracked stocks.
+// PolymarketMarketSentimentResponse: Polymarket market sentiment across all tracked stocks.
 type PolymarketMarketSentimentResponse struct {
-	// ActiveTickers: Number of tickers with market activity in the selected period
+	// ActiveTickers: Number of tickers with market activity in the period.
 	ActiveTickers int64 `json:"active_tickers"`
-	// BearishPct: Outcome-aware bearish market percentage
+	// BearishPct: Percent of the classified market observations that are bearish. Each market counts once for every UTC day it is observed, so one market can count on several days. The API classifies each observation as bullish, bearish or neutral from the market price and from whether YES is bullish or bearish for the stock. An observation without a known direction or price counts as neutral.
 	BearishPct int64 `json:"bearish_pct"`
-	// BullishPct: Outcome-aware bullish market percentage
+	// BullishPct: Percent of the classified market observations that are bullish. Each market counts once for every UTC day it is observed, so one market can count on several days. The API classifies each observation as bullish, bearish or neutral from the market price and from whether YES is bullish or bearish for the stock. An observation without a known direction or price counts as neutral.
 	BullishPct int64 `json:"bullish_pct"`
-	// BuzzScore: Service-wide Polymarket heat score relative to the service's trailing 90-day baseline. Around 50 = normal activity, higher values = hotter-than-usual Polymarket activity.
+	// BuzzScore: Buzz Score of all stock trading on Polymarket in the period, measured against the platform's activity in the 90 UTC days before the period's last day. About 50 is normal, 65 is high and 80 or more is unusually high. The weights are volume 45%, breadth 25%, engagement 15% and change 15%. Change compares the period with the equally long period before it. The volume part counts trades, not trading volume. Breadth grows with the number of active tickers and markets. Engagement is liquidity per trade. Sentiment does not change the score. For a period with volume, the baseline is a set of windows as long as the period. One window ends on each of these 90 days. Only full windows count. If fewer than 7 of these windows have volume, the API instead computes the score like the Buzz Score of a stock, from the platform's totals. That score uses trades, trading volume, traders, markets, liquidity and momentum.
 	BuzzScore *float64 `json:"buzz_score"`
-	// CurrentMarketCount: Sum of ticker-level currently open markets in the latest UTC-day snapshot; use this for live-only market breadth
+	// CurrentMarketCount: Number of open markets in the snapshots of the period's last UTC day, summed over all stocks. For a period that ends today, it is today's count so far. When the API calculates the sum from ticker data, it can leave out stocks without trades or directional evidence. A market is open when Polymarket marks it active and not closed and its `end_date` has not passed.
 	CurrentMarketCount int64 `json:"current_market_count"`
-	// Drivers: Top 5 stocks of the selected period by buzz_score. trade_count and sentiment_score cover every day of the period.
+	// Drivers: Top 5 stocks of this platform's `/trending` in the period, with the same `buzz_score`, `trade_count` and `sentiment_score`. The list is shorter when fewer stocks have activity.
 	Drivers []PolymarketMarketSentimentDriver `json:"drivers,omitempty"`
-	// MarketCount: Sum of ticker-level catalog lifetime-overlap market counts in the selected UTC window; not a cross-ticker global condition-id union
+	// MarketCount: Sum of the market counts of all stocks in the period. It is not a count of distinct markets across stocks. For each stock, the API counts the distinct markets whose lifetime overlaps the period. The lifetime of a market comes from the API's market catalog. It starts at the market's first listing or its start date, whichever is earlier. A closed market ends at its closing time. Without a closing time, it ends at its scheduled end. Any other market ends at its scheduled end or its last listing, whichever is later. An active market without a scheduled end lasts until now.
 	MarketCount int64 `json:"market_count"`
-	// NegativeCount: Deprecated. Outcome-aware bearish market count retained for v1 compatibility; prefer bearish_pct with trade_count and market_count for public analysis.
+	// NegativeCount: Number of classified market observations that are bearish. This field is deprecated. Use `bearish_pct` with `trade_count` and `market_count` instead.
 	// Deprecated: Retained for API compatibility.
 	NegativeCount int64 `json:"negative_count"`
-	// NeutralCount: Deprecated. Outcome-aware neutral/unclassified market count retained for v1 compatibility; prefer bullish_pct, bearish_pct, trade_count and market_count for public analysis.
+	// NeutralCount: Number of market observations that are neutral or have no known direction. This field is deprecated. Use `bullish_pct`, `bearish_pct`, `trade_count` and `market_count` instead.
 	// Deprecated: Retained for API compatibility.
 	NeutralCount int64 `json:"neutral_count"`
-	// PositiveCount: Deprecated. Outcome-aware bullish market count retained for v1 compatibility; prefer bullish_pct with trade_count and market_count for public analysis.
+	// PositiveCount: Number of classified market observations that are bullish. This field is deprecated. Use `bullish_pct` with `trade_count` and `market_count` instead.
 	// Deprecated: Retained for API compatibility.
 	PositiveCount int64 `json:"positive_count"`
-	// SentimentScore: Service-wide weighted orderbook-aware implied sentiment score
+	// SentimentScore: Weighted sentiment implied by the market prices of all stocks, from -1 bearish to +1 bullish. It uses order book prices where available. It is `0`, not `null`, when no market has directional evidence. Market prices can give directional evidence in a period without trades.
 	SentimentScore *float64 `json:"sentiment_score,omitempty"`
-	// TotalLiquidity: Windowed aggregated liquidity signal in USD over the selected period
+	// TotalLiquidity: Sum of the daily liquidity balances in USD over the period, not a current snapshot. See Buzz Score in the API description.
 	TotalLiquidity float64 `json:"total_liquidity"`
-	// TradeCount: Service-wide trade count in the selected period
+	// TradeCount: Number of trades on all stocks in the period.
 	TradeCount int64 `json:"trade_count"`
-	// Trend: Flow momentum over the current 3 UTC days vs previous 3 UTC days using trades, volume, market breadth and liquidity; not price movement. Null when the selected window has no measurable Polymarket heat. For `from`/`to`, anchors at `to` (or now when `to` is today).
+	// Trend: Direction of activity, not of price or sentiment. See Trend in the API description. It is `null` when the period has no measurable Polymarket activity.
 	Trend *string `json:"trend,omitempty"`
-	// TrendHistory: Daily service-wide buzz scores (oldest→newest) using the same relative baseline calibration. Length = max(requested_days, 7) for successful requests; windows before platform availability return HTTP 422.
+	// TrendHistory: Market Buzz Score of each UTC day, oldest first, ending with the `to` day. Each value measures its day against the 90 UTC days before that day, so it does not change with the period. It has one value per day of the period but at least 7 values. For a period shorter than 7 days, the first values cover the days before `from`. The last value covers today so far when the period ends today.
 	TrendHistory []float64 `json:"trend_history,omitempty"`
-	// UniqueTraders: Exact service-wide observed participant/proxy-wallet union in the selected period; null when retained wallet-level trades do not fully cover the requested window
+	// UniqueTraders: Number of distinct wallets that traded the markets of any stock in the period. A wallet counts once in the whole period, not once per UTC day or per stock. The count includes the proxy wallet of each observed trade and each maker wallet that a trade names. It is `null` when the stored wallet-level trades do not cover the whole period.
 	UniqueTraders *int64 `json:"unique_traders,omitempty"`
 }
 
-// PolymarketPulseEvidence: Compact data-quality evidence for the ticker-level Polymarket pulse.
+// PolymarketPulseEvidence: Data-quality evidence behind the stock's Polymarket pulse.
 type PolymarketPulseEvidence struct {
-	// AvgSpread: Average YES-token spread across current open snapshot markets with bid/ask spread evidence
+	// AvgSpread: Average spread of the YES token across the open markets in the latest snapshots that have a bid-ask spread.
 	AvgSpread *float64 `json:"avg_spread,omitempty"`
-	// DirectionalCoverage: Share of current open snapshot markets with outcome-aware directional evidence
+	// DirectionalCoverage: Share of the open markets in the latest snapshots that have a directional price signal. The signal combines the price with whether YES is bullish or bearish for the stock.
 	DirectionalCoverage *float64 `json:"directional_coverage,omitempty"`
-	// SnapshotAt: Latest stored snapshot timestamp used by the pulse read model
+	// SnapshotAt: Time of the newest stored snapshot that the pulse uses.
 	SnapshotAt *string `json:"snapshot_at,omitempty"`
-	// TradedMarketPct: Share of current open snapshot markets with trades in the latest UTC day
+	// TradedMarketPct: Share of the open markets in the latest snapshots with trades on the latest UTC day.
 	TradedMarketPct *float64 `json:"traded_market_pct,omitempty"`
-	// ZeroTradeMarketPct: Share of current open snapshot markets without trades in the latest UTC day
+	// ZeroTradeMarketPct: Share of the open markets in the latest snapshots without trades on the latest UTC day.
 	ZeroTradeMarketPct *float64 `json:"zero_trade_market_pct,omitempty"`
 }
 
-// PolymarketRawMentionItem: Raw Polymarket market snapshot row for one stock ticker.
+// PolymarketRawMentionItem: One stored snapshot of a Polymarket market on the stock.
 type PolymarketRawMentionItem struct {
-	// Active: Whether the market is currently open; false for closed or ended markets
+	// Active: `true` when the market is open now. It is `false` when `market_status` is `resolved`, `expired` or `inactive`.
 	Active bool `json:"active"`
-	// BuyTrades: UTC-day Polymarket BUY trades for this snapshot; activity counter, not bullishness
+	// BuyTrades: Number of Polymarket BUY trades of the market on the UTC day of the snapshot. It counts activity, not bullishness.
 	BuyTrades int64 `json:"buy_trades"`
-	// ConditionID: Polymarket condition ID
+	// ConditionID: Polymarket condition ID of the market.
 	ConditionID string `json:"condition_id"`
-	// EndDate: Market end timestamp when available. Unlike summary `top_mentions`, raw rows preserve the full timestamp from the stored snapshot.
+	// EndDate: End time of the market, if known. Unlike `top_mentions` of the stock detail, it keeps the full timestamp from the market catalog.
 	EndDate *string `json:"end_date,omitempty"`
-	// EventID: Polymarket event ID
+	// EventID: Polymarket event ID of the market.
 	EventID string `json:"event_id"`
-	// FetchedAt: Snapshot fetch timestamp Format: date-time.
+	// FetchedAt: Time when the collector fetched the snapshot. Format: date-time.
 	FetchedAt string `json:"fetched_at"`
-	// Liquidity: Market liquidity in USD at snapshot time
+	// Liquidity: Liquidity of the market in USD at the time of the snapshot.
 	Liquidity float64 `json:"liquidity"`
-	// MarketSlug: Polymarket market slug
+	// MarketSlug: Polymarket slug of the market.
 	MarketSlug *string `json:"market_slug,omitempty"`
-	// MarketStatus: Compact current market status derived from active, closed, accepting_orders and end_date Values: tradable, open, resolved, inactive, expired.
+	// MarketStatus: Current status of the market. `tradable` means open and accepting orders. `open` means open, but Polymarket does not report that the market accepts orders. `resolved` means closed. `expired` means not closed but past its `end_date`. `inactive` means that Polymarket does not mark the market active. Such a market is neither closed nor expired. Values: tradable, open, resolved, inactive, expired.
 	MarketStatus string `json:"market_status"`
-	// MarketType: Derived market type (`up_down`, `close_above`, `hit_target`, `earnings` or `other`)
+	// MarketType: Type of the market, as the API classifies it: `up_down`, `close_above`, `hit_target`, `earnings` or `other`.
 	MarketType string `json:"market_type"`
-	// NoPrice: NO price from this snapshot
+	// NoPrice: NO price in the snapshot.
 	NoPrice *float64 `json:"no_price,omitempty"`
-	// Question: Market question/title
+	// Question: Question or title of the market.
 	Question string `json:"question"`
-	// ReferencePrice: Stock reference price attached during scrape when needed for range-ladder classification
+	// ReferencePrice: Reference price of the stock. The collector stores it with a snapshot when it needs one to classify a price-range market.
 	ReferencePrice *float64 `json:"reference_price,omitempty"`
-	// ReferencePriceTimestamp: Timestamp for `reference_price` when available
+	// ReferencePriceTimestamp: Time of `reference_price`, if known.
 	ReferencePriceTimestamp *string `json:"reference_price_timestamp,omitempty"`
-	// SellTrades: UTC-day Polymarket SELL trades for this snapshot; activity counter, not bearishness
+	// SellTrades: Number of Polymarket SELL trades of the market on the UTC day of the snapshot. It counts activity, not bearishness.
 	SellTrades int64 `json:"sell_trades"`
-	// SentimentLabel: Classification derived from `sentiment_score`: positive=bullish, negative=bearish, neutral=flat; null when `sentiment_score` is null
+	// SentimentLabel: Label of `sentiment_score`: `positive` above 0, `negative` below 0 and `neutral` at exactly 0. Unlike the labels of the other platforms, it has no neutral band. It is `null` when `sentiment_score` is `null`.
 	SentimentLabel *string `json:"sentiment_label,omitempty"`
-	// SentimentScore: Outcome-aware market price sentiment for this snapshot; prefers orderbook midpoint when available, falls back to YES/NO price and is null when direction or evidence is unavailable
+	// SentimentScore: Sentiment implied by the market's price in the snapshot, from -1 bearish to +1 bullish. It combines the price with whether YES is bullish or bearish for the stock. It uses the order book midpoint when available. Otherwise it uses the YES or NO price. It is `null` without a known direction or price evidence.
 	SentimentScore *float64 `json:"sentiment_score,omitempty"`
-	// StrikePrice: Extracted strike price when available
+	// StrikePrice: Share price strike that the API reads from the question. It is `null` when the question names none. It is also `null` when the dollar threshold is a company value or a reported figure with a size suffix, such as `$6.00T` or `$200B`.
 	StrikePrice *float64 `json:"strike_price,omitempty"`
-	// TradeCount: UTC-day trade count observed for this market snapshot
+	// TradeCount: Number of observed trades of the market on the UTC day of the snapshot.
 	TradeCount int64 `json:"trade_count"`
-	// UniqueTraders: UTC-day observed participant/proxy-wallet counter for this market snapshot
+	// UniqueTraders: Number of distinct wallets observed trading the market on the UTC day of the snapshot.
 	UniqueTraders int64 `json:"unique_traders"`
-	// Volume24h: Rolling 24h market volume in USD at snapshot time
+	// Volume24h: Rolling 24-hour trading volume of the market in USD at the time of the snapshot.
 	Volume24h float64 `json:"volume_24h"`
-	// YesPrice: YES price from this snapshot
+	// YesPrice: YES price in the snapshot.
 	YesPrice *float64 `json:"yes_price,omitempty"`
 }
 
-// PolymarketRawMentionsResponse: Paginated raw Polymarket snapshot rows for a single stock ticker.
+// PolymarketRawMentionsResponse: One page of the stored Polymarket snapshots of a stock.
 type PolymarketRawMentionsResponse struct {
-	// Count: Total number of matching raw rows before limit and offset are applied; only the requested page is returned
+	// Count: Number of matching snapshots before `limit` and `offset`. `results` holds only the requested page.
 	Count int64 `json:"count"`
-	// PeriodDays: Lookback window used for the query
+	// PeriodDays: Number of days in the period.
 	PeriodDays int64 `json:"period_days"`
-	// Results: Raw market snapshot rows ordered by newest first
+	// Results: Snapshots, newest first.
 	Results []PolymarketRawMentionItem `json:"results"`
-	// Ticker: Instrument Graph key: the company key for a stock (AAPL, BNY), the product key for an ETF (EWG)
+	// Ticker: Company or ETF key, such as `AAPL` or `EWG`.
 	Ticker string `json:"ticker"`
 }
 
 // PolymarketSchedulerStatus: Polymarket data collection status.
 type PolymarketSchedulerStatus struct {
-	// ErrorCount: Total failed cycles
+	// ErrorCount: Number of failed collection cycles since the collector started.
 	ErrorCount *int64 `json:"error_count,omitempty"`
-	// LastScrape: ISO timestamp of last scrape
+	// LastScrape: UTC time when the last collection cycle ended, in ISO 8601. It is `null` if no collection cycle has run.
 	LastScrape *string `json:"last_scrape,omitempty"`
-	// Note: Additional worker status note
+	// Note: Extra status note, such as why collection is not running.
 	Note *string `json:"note,omitempty"`
-	// Running: Whether data collection is running
+	// Running: `true` while the collector marks itself as running and has sent a heartbeat within the last 90 minutes. A collector that stops cleanly makes it `false` at once.
 	Running bool `json:"running"`
-	// ScrapeCount: Total scrape cycles
+	// ScrapeCount: Number of collection cycles since the collector started.
 	ScrapeCount *int64 `json:"scrape_count,omitempty"`
-	// SuccessRate: Success ratio
+	// SuccessRate: Successful cycles divided by `scrape_count`, from 0 to 1.
 	SuccessRate *float64 `json:"success_rate,omitempty"`
 }
 
-// PolymarketSearchResponse: Search results for Polymarket stocks.
+// PolymarketSearchResponse: Results of a Polymarket search.
 type PolymarketSearchResponse struct {
-	// Count: Total number of matching results before the limit is applied
+	// Count: Number of matches before `limit`.
 	Count int64 `json:"count"`
-	// PeriodDays: Fixed lookback window used for each summary block
+	// PeriodDays: Number of days the `summary` covers. It is always 7.
 	PeriodDays int64 `json:"period_days"`
-	// Query: Original search query
+	// Query: Search query as sent.
 	Query string `json:"query"`
-	// Results: Top matching stocks capped by the requested limit
+	// Results: Matches in sort order, at most `limit`.
 	Results []PolymarketSearchResultItem `json:"results"`
 }
 
-// PolymarketSearchResultItem: Individual Polymarket search result item.
+// PolymarketSearchResultItem: A stock or ETF that matches the search.
 type PolymarketSearchResultItem struct {
-	// Aliases: Instrument Graph names and listing symbols the company is matched by
+	// Aliases: Names and listing symbols that the search matches.
 	Aliases []string `json:"aliases,omitempty"`
-	// Country: Issuer country, else the primary listing's country
+	// Country: Country of the company. If the company has no country, it is the country of the primary listing.
 	Country *string `json:"country,omitempty"`
-	// Exchange: Exchange of the key's primary listing; Unknown when the Graph holds none
+	// Exchange: Exchange of the primary listing, such as `NYSE` or `NASDAQ`. It is `Unknown` when the exchange is not known.
 	Exchange *string `json:"exchange,omitempty"`
-	// Name: Instrument Graph company name; the product name for an ETF
+	// Name: Company or ETF name.
 	Name string `json:"name"`
-	// Sector: Issuer sector; null for ETFs
+	// Sector: Sector of the company. It is `null` when the match is an ETF.
 	Sector *string `json:"sector,omitempty"`
-	// Summary: Last-7-days Polymarket summary for this asset
+	// Summary: Polymarket activity of the last 7 UTC days.
 	Summary PolymarketSearchSummary `json:"summary"`
-	// Ticker: Instrument Graph key: the company key for a stock (AAPL, BNY), the product key for an ETF (EWG); the key every Polymarket endpoint accepts
+	// Ticker: Company or ETF key, such as `AAPL` or `EWG`.
 	Ticker string `json:"ticker"`
-	// Type: Instrument Graph asset type: Stock or ETF; Stock when the Graph holds none
+	// Type: Asset type, such as `Stock` or `ETF`. It defaults to `Stock`.
 	Type *string `json:"type,omitempty"`
 }
 
-// PolymarketSearchSummary: Compact last-7-days summary attached to Polymarket search results.
+// PolymarketSearchSummary: Polymarket activity of a match in the last 7 UTC days.
 type PolymarketSearchSummary struct {
-	// BuzzScore: Buzz score over the last 7 UTC calendar days
+	// BuzzScore: Buzz Score from 0 to 100. It measures attention, not sentiment. See Buzz Score in the API description.
 	BuzzScore *float64 `json:"buzz_score"`
-	// SentimentScore: Orderbook-aware implied sentiment over the last 7 UTC calendar days
+	// SentimentScore: Sentiment implied by the prices of the stock's markets, from -1 bearish to +1 bullish. It uses order book prices where available. It is `null` when the last 7 UTC days have no directional sentiment evidence.
 	SentimentScore *float64 `json:"sentiment_score,omitempty"`
-	// TradeCount: Trade count in the last 7 UTC calendar days
+	// TradeCount: Number of trades in the last 7 UTC days.
 	TradeCount int64 `json:"trade_count"`
-	// Trend: Flow momentum over the current 3 UTC days vs previous 3 UTC days using trades, volume, market breadth and liquidity; not price movement. For `from`/`to`, anchors at `to` (or now when `to` is today).
+	// Trend: Direction of activity, not of price or sentiment. See Trend in the API description.
 	Trend *string `json:"trend,omitempty"`
 }
 
-// PolymarketStatsResponse: Polymarket service statistics.
+// PolymarketStatsResponse: Size of the Polymarket dataset.
 type PolymarketStatsResponse struct {
-	// OpenMarketsCurrent: Currently open Polymarket markets where active=true, closed=false and end_date has not passed
+	// OpenMarketsCurrent: Number of Polymarket markets that are open now. A market is open when Polymarket marks it active and not closed and its `end_date` has not passed.
 	OpenMarketsCurrent *int64 `json:"open_markets_current,omitempty"`
-	// OpenTickersCurrent: Distinct tickers with at least one currently open Polymarket market
+	// OpenTickersCurrent: Number of distinct tickers with at least one Polymarket market that is open now.
 	OpenTickersCurrent *int64 `json:"open_tickers_current,omitempty"`
-	// SupportedTickers: Number of Instrument Graph keys Polymarket accepts (company keys and ETF product keys), as on News
+	// SupportedTickers: Number of company and ETF keys that Polymarket Stocks supports.
 	SupportedTickers int64 `json:"supported_tickers"`
-	// TotalMarkets: Distinct Polymarket condition_id count
+	// TotalMarkets: Number of distinct Polymarket markets, by `condition_id`.
 	TotalMarkets int64 `json:"total_markets"`
-	// TotalTrades: Total Polymarket trade activity from daily aggregates
+	// TotalTrades: Number of Polymarket trades over all stored UTC days.
 	TotalTrades int64 `json:"total_trades"`
-	// TradedMarketsToday: Distinct Polymarket condition_id values with UTC-day trade activity
+	// TradedMarketsToday: Number of distinct Polymarket markets with trades on the current UTC day.
 	TradedMarketsToday *int64 `json:"traded_markets_today,omitempty"`
-	// TradedTickersToday: Distinct tickers with UTC-day Polymarket trade activity
+	// TradedTickersToday: Number of distinct tickers with Polymarket trades on the current UTC day. A ticker with only sentiment data today does not count.
 	TradedTickersToday *int64 `json:"traded_tickers_today,omitempty"`
-	// TradesToday: Polymarket trade activity during today's UTC date
+	// TradesToday: Number of Polymarket trades on the current UTC day.
 	TradesToday *int64 `json:"trades_today,omitempty"`
-	// UniqueTickers: Distinct tickers with Polymarket market rows in the database
+	// UniqueTickers: Number of distinct tickers with stored Polymarket markets.
 	UniqueTickers int64 `json:"unique_tickers"`
 }
 
-// PolymarketStockDetailResponse: Detailed Polymarket data for a single stock.
+// PolymarketStockDetailResponse: Polymarket data of one stock or ETF in the period.
 type PolymarketStockDetailResponse struct {
-	// BearishPct: Outcome-aware bearish market percentage
+	// BearishPct: Percent of the classified market observations that are bearish. Each market counts once for every UTC day it is observed, so one market can count on several days. The API classifies each observation as bullish, bearish or neutral from the market price and from whether YES is bullish or bearish for the stock. An observation without a known direction or price counts as neutral.
 	BearishPct *int64 `json:"bearish_pct,omitempty"`
-	// BullishPct: Outcome-aware bullish market percentage
+	// BullishPct: Percent of the classified market observations that are bullish. Each market counts once for every UTC day it is observed, so one market can count on several days. The API classifies each observation as bullish, bearish or neutral from the market price and from whether YES is bullish or bearish for the stock. An observation without a known direction or price counts as neutral.
 	BullishPct *int64 `json:"bullish_pct,omitempty"`
-	// BuzzScore: Buzz score (0-100)
+	// BuzzScore: Buzz Score from 0 to 100. It measures attention, not sentiment. See Buzz Score in the API description.
 	BuzzScore *float64 `json:"buzz_score,omitempty"`
-	// CompanyName: Instrument Graph company name; the product name for an ETF
+	// CompanyName: Company or ETF name, if known.
 	CompanyName *string `json:"company_name,omitempty"`
-	// CurrentMarketCount: Number of currently open markets in the latest UTC-day snapshot for ticker; use this for live-only market breadth
+	// CurrentMarketCount: Number of the stock's markets that are open in the snapshots of the period's last UTC day. For the number of open markets, use this field, not `market_count`. A market is open when Polymarket marks it active and not closed and its `end_date` has not passed.
 	CurrentMarketCount *int64 `json:"current_market_count,omitempty"`
-	// DailyTrend: Daily activity breakdown for the selected period
+	// DailyTrend: Activity of the stock on each UTC day with data in the period, newest first.
 	DailyTrend []PolymarketDailyTrendItem `json:"daily_trend,omitempty"`
-	// Found: Legacy v1 data-availability flag. `true` means this service has qualifying data for this asset/window. `false` means the asset is supported, but this service has no qualifying data for the requested window. Planned for removal in v2.
+	// Found: `true` when this platform has data for the asset in the period. It is `false` when the asset is supported but has no data in the period. For an unsupported asset, the API returns `404` with the error code `unsupported_ticker`. This field is deprecated. The v2 API drops it. Use `buzz_score` instead, which is `null` when the asset has no data in the period.
 	// Deprecated: Retained for API compatibility.
 	Found bool `json:"found"`
-	// MarketCount: Distinct markets that existed for ticker within the selected UTC window, counted by market-catalog lifetime overlap
+	// MarketCount: Number of the stock's distinct markets whose lifetime overlaps the period. The lifetime of a market comes from the API's market catalog. It starts at the market's first listing or its start date, whichever is earlier. A closed market ends at its closing time. Without a closing time, it ends at its scheduled end. Any other market ends at its scheduled end or its last listing, whichever is later. An active market without a scheduled end lasts until now.
 	MarketCount *int64 `json:"market_count,omitempty"`
-	// NegativeCount: Deprecated. Outcome-aware bearish market count retained for v1 compatibility; prefer bearish_pct with trade_count and market_count for public analysis.
+	// NegativeCount: Number of classified market observations that are bearish. This field is deprecated. Use `bearish_pct` with `trade_count` and `market_count` instead.
 	// Deprecated: Retained for API compatibility.
 	NegativeCount *int64 `json:"negative_count,omitempty"`
-	// NeutralCount: Deprecated. Outcome-aware neutral/unclassified market count retained for v1 compatibility; prefer bullish_pct, bearish_pct, trade_count and market_count for public analysis.
+	// NeutralCount: Number of market observations that are neutral or have no known direction. This field is deprecated. Use `bullish_pct`, `bearish_pct`, `trade_count` and `market_count` instead.
 	// Deprecated: Retained for API compatibility.
 	NeutralCount *int64 `json:"neutral_count,omitempty"`
-	// PeriodDays: Analysis period in days
+	// PeriodDays: Number of days in the period.
 	PeriodDays *int64 `json:"period_days,omitempty"`
-	// PositiveCount: Deprecated. Outcome-aware bullish market count retained for v1 compatibility; prefer bullish_pct with trade_count and market_count for public analysis.
+	// PositiveCount: Number of classified market observations that are bullish. This field is deprecated. Use `bullish_pct` with `trade_count` and `market_count` instead.
 	// Deprecated: Retained for API compatibility.
 	PositiveCount *int64 `json:"positive_count,omitempty"`
-	// Pulse: Compact current Polymarket interpretation built from locally stored latest snapshot evidence. Does not duplicate top-level aggregate fields; concrete market evidence remains in `top_mentions`.
+	// Pulse: Current interpretation of the stock's Polymarket data, built from the latest stored snapshots. It does not repeat the top-level fields. The evidence of single markets stays in `top_mentions`. It is `null` only when `found` is `false`.
 	Pulse *PolymarketTickerPulse `json:"pulse,omitempty"`
-	// SentimentScore: Orderbook-aware implied sentiment; null when no directional sentiment evidence exists in the selected period
+	// SentimentScore: Sentiment implied by the prices of the stock's markets, from -1 bearish to +1 bullish. It uses order book prices where available. It is `null` when the period has no directional sentiment evidence.
 	SentimentScore *float64 `json:"sentiment_score,omitempty"`
-	// Ticker: Instrument Graph key: the company key for a stock (AAPL, BNY), the product key for an ETF (EWG)
+	// Ticker: Company or ETF key, such as `AAPL` or `EWG`.
 	Ticker string `json:"ticker"`
-	// TopMentions: Top markets with an active/open snapshot during the retained snapshot portion of the selected UTC-day period for this ticker (including the current UTC day so far), capped at 10 and sorted as representative sentiment evidence: outcome-aware directional markets first, opposing signals kept visible when present, then trade count, with non-open markets de-prioritized and 24h volume and liquidity as tie-breakers. For windows longer than raw snapshot retention, ticker analytics still use daily aggregates, while this list is limited to retained market snapshots. Item prices and liquidity come from the selected in-period snapshot, not necessarily the current market state. `active` indicates whether the market is currently open, so historical in-period evidence can now have a non-open current state. `market_status` gives the compact current state.
+	// TopMentions: Top markets of the stock that Polymarket marked active and not closed in at least one snapshot of the period. Today counts with its data so far when the period ends today. The list has at most 10 markets. Directional markets come first. A market is directional when the API knows whether YES is bullish or bearish for the stock. When the period has both bullish and bearish markets, the list keeps at least one of each. The API then ranks by trade count. Markets that are not open rank lower. The 24-hour volume and liquidity break ties. For a completed day, the API uses the top markets it stored for that day. They stay after the API deletes the day's snapshots. For days without them, the API uses the stored snapshots. When a market appears in both, the API uses the snapshot. Prices and liquidity of an item come from its snapshot from the period. They can differ from the current market state. `active` shows whether the market is open now. `market_status` gives its current state. Both come from current market metadata when it exists. So a market from earlier in the period can now have a state that is not open. The ranking uses the stored state, so it can differ from `market_status`.
 	TopMentions []PolymarketTopMention `json:"top_mentions,omitempty"`
-	// TotalLiquidity: Windowed aggregated liquidity signal in USD over the selected period; not a current snapshot
+	// TotalLiquidity: Sum of the daily liquidity balances in USD over the period, not a current snapshot. See Buzz Score in the API description.
 	TotalLiquidity *float64 `json:"total_liquidity,omitempty"`
-	// TradeCount: Trade count in period
+	// TradeCount: Number of trades in the period.
 	TradeCount *int64 `json:"trade_count,omitempty"`
-	// Trend: Flow momentum over the current 3 UTC days vs previous 3 UTC days using trades, volume, market breadth and liquidity; not price movement. For `from`/`to`, anchors at `to` (or now when `to` is today).
+	// Trend: Direction of activity, not of price or sentiment. See Trend in the API description.
 	Trend *string `json:"trend,omitempty"`
-	// UniqueTraders: Exact distinct union of observed proxy and explicit maker wallet hashes for the delivered scope and UTC window; null when retained wallet-level trades do not fully cover the window; not a complete market-wide participant census
+	// Type: Type of the asset the key names: `stock` for a company or `etf` for an ETF. The `type` filter of `/trending` uses these values too. Every response of this endpoint has this field. The key itself never shows the type. Values: stock, etf.
+	Type string `json:"type"`
+	// UniqueTraders: Number of distinct wallets that traded the stock's markets in the period. A wallet counts once in the whole period, not once per UTC day. The count includes the proxy wallet of each observed trade and each maker wallet that a trade names. It is `null` when the stored wallet-level trades do not cover the whole period. It is not a complete count of all traders in these markets.
 	UniqueTraders *int64 `json:"unique_traders,omitempty"`
 }
 
-// PolymarketTickerPulse: Compact interpretation layer for current ticker-level Polymarket data.
+// PolymarketTickerPulse: Interpretation of the stock's current Polymarket data.
 type PolymarketTickerPulse struct {
-	// Confidence: Interpretation confidence capped by coverage, trade breadth, spread, liquidity and recency
+	// Confidence: Confidence of the interpretation. Coverage, trade breadth, spread, liquidity and recency each set an upper limit for it.
 	Confidence float64 `json:"confidence"`
-	// Evidence: Compact non-duplicative quality summary for the pulse inputs
+	// Evidence: Quality summary of the data behind the interpretation. It does not repeat other fields.
 	Evidence PolymarketPulseEvidence `json:"evidence"`
-	// Mood: Current compact Polymarket interpretation for this ticker Values: bullish, bearish, mixed, event_driven, illiquid, unclear.
+	// Mood: Current interpretation of the stock's Polymarket data. The first rule that applies sets it. Without snapshots, it is `unclear`. Without a directional signal, it is `illiquid` under USD 1,000 of liquidity and `event_driven` with an earnings market. With directional signals on under a quarter of the open markets, it is `unclear`. It is `mixed` when the markets give opposing directional signals, one above +0.05 and one below -0.05. A near-zero aggregate sentiment alone does not make it `mixed`. It is `bullish` at a weighted sentiment of +0.08 or more and `bearish` at -0.08 or less. It is `illiquid` when at least 90% of the markets have no trades and liquidity is under USD 5,000. Otherwise it is `unclear`. Values: bullish, bearish, mixed, event_driven, illiquid, unclear.
 	Mood string `json:"mood"`
-	// ThinData: True when current evidence is insufficient for a strong directional interpretation
+	// ThinData: `true` when fewer than 2 markets are open, under a quarter of them have a directional signal, no market has trades or order book depth or the snapshots are stale. Snapshots are stale when more than half of the markets have none from the last 90 minutes.
 	ThinData bool `json:"thin_data"`
-	// Warnings: Stable machine-readable data quality, freshness and tradability warnings
+	// Warnings: Warnings about data quality, freshness and tradability, such as `thin_data`, `stale_snapshot`, `low_directional_coverage`, `high_average_spread`, `low_trade_breadth`, `no_recent_trades`, `low_liquidity` or `low_participant_evidence`. The codes are stable and machine-readable.
 	Warnings []string `json:"warnings,omitempty"`
-	// Why: Stable machine-readable reason codes explaining the pulse interpretation
+	// Why: One to four reason codes behind the interpretation, such as `opposing_market_signals`, `bullish_price_signal`, `thin_data` or `orderbook_signal_without_recent_trades`. The codes are stable and machine-readable.
 	Why []string `json:"why"`
 }
 
-// PolymarketTopMention: Top Polymarket market for a ticker with current open/closed state.
+// PolymarketTopMention: One of the stock's top Polymarket markets, with its current open or closed state.
 type PolymarketTopMention struct {
-	// Active: Whether the representative market state is open; snapshot-backed rows use current state, historical daily examples use stored representative state
+	// Active: `true` when the market is open now. It comes from current market metadata. Without current metadata for the market, it shows the state from the item's snapshot.
 	Active bool `json:"active"`
-	// BuzzScore: Market-level activity buzz score for this selected in-period snapshot
+	// BuzzScore: Buzz Score of this market alone, from the activity in its snapshot from the period.
 	BuzzScore *float64 `json:"buzz_score,omitempty"`
-	// ConditionID: Polymarket condition ID
+	// ConditionID: Polymarket condition ID of the market.
 	ConditionID string `json:"condition_id"`
-	// EndDate: Market end date (ISO)
+	// EndDate: End date of the market, as `YYYY-MM-DD`.
 	EndDate *string `json:"end_date,omitempty"`
-	// Liquidity: Selected in-period snapshot liquidity in USD; not necessarily live
+	// Liquidity: Liquidity of the market in USD in its snapshot from the period. It can differ from the live value.
 	Liquidity float64 `json:"liquidity"`
-	// MarketStatus: Compact market status for this representative item; snapshot-backed rows use current state, historical daily examples use stored representative state Values: tradable, open, resolved, inactive, expired.
+	// MarketStatus: Current status of the market. `tradable` means open and accepting orders. `open` means open, but Polymarket does not report that the market accepts orders. `resolved` means closed. `expired` means not closed but past its `end_date`. `inactive` means that Polymarket does not mark the market active. Such a market is neither closed nor expired. It comes from current market metadata. Without current metadata for the market, it shows the state from the item's snapshot. Values: tradable, open, resolved, inactive, expired.
 	MarketStatus string `json:"market_status"`
-	// MarketType: Derived market type
+	// MarketType: Type of the market, as the API classifies it: `up_down`, `close_above`, `hit_target`, `earnings` or `other`.
 	MarketType string `json:"market_type"`
-	// NoPrice: NO price from the selected in-period snapshot; not necessarily live
+	// NoPrice: NO price in the market's snapshot from the period. It can differ from the live price.
 	NoPrice *float64 `json:"no_price,omitempty"`
-	// Question: Market question/title
+	// Question: Question or title of the market.
 	Question string `json:"question"`
-	// SentimentScore: Outcome-aware market price sentiment for the selected in-period snapshot; prefers orderbook midpoint when available, falls back to YES/NO price and returns neutral 0.0 when direction is unclassified
+	// SentimentScore: Sentiment implied by the market's price in its snapshot from the period, from -1 bearish to +1 bullish. It combines the price with whether YES is bullish or bearish for the stock. It uses the order book midpoint when available. Otherwise it uses the YES or NO price. It is a neutral `0.0` when the direction is not classified.
 	SentimentScore float64 `json:"sentiment_score"`
-	// TradeCount: UTC-day trade count from the selected in-period snapshot
+	// TradeCount: Number of trades of the market on the UTC day of its snapshot from the period.
 	TradeCount *int64 `json:"trade_count,omitempty"`
-	// Volume24h: Selected in-period snapshot rolling 24h volume in USD; not necessarily live
+	// Volume24h: Rolling 24-hour trading volume of the market in USD in its snapshot from the period. It can differ from the live value.
 	Volume24h float64 `json:"volume_24h"`
-	// YesPrice: YES price from the selected in-period snapshot; not necessarily live
+	// YesPrice: YES price in the market's snapshot from the period. It can differ from the live price.
 	YesPrice *float64 `json:"yes_price,omitempty"`
 }
 
-// PolymarketTrendingCountry: Trending country on Polymarket.
+// PolymarketTrendingCountry: A country in the Polymarket trending list.
 type PolymarketTrendingCountry struct {
-	// BearishPct: Outcome-aware bearish market percentage
+	// BearishPct: Percent of the classified market observations that are bearish. Each market counts once for every UTC day it is observed, so one market can count on several days. The API classifies each observation as bullish, bearish or neutral from the market price and from whether YES is bullish or bearish for the stock. An observation without a known direction or price counts as neutral.
 	BearishPct int64 `json:"bearish_pct"`
-	// BullishPct: Outcome-aware bullish market percentage
+	// BullishPct: Percent of the classified market observations that are bullish. Each market counts once for every UTC day it is observed, so one market can count on several days. The API classifies each observation as bullish, bearish or neutral from the market price and from whether YES is bullish or bearish for the stock. An observation without a known direction or price counts as neutral.
 	BullishPct int64 `json:"bullish_pct"`
-	// BuzzScore: Aggregated activity/flow buzz score using trades, volume, breadth, liquidity and participation
+	// BuzzScore: Buzz Score from 0 to 100. It measures attention, not sentiment. See Buzz Score in the API description. It uses the trades, volume, traders, markets, liquidity and momentum of the sector's or country's tickers.
 	BuzzScore *float64 `json:"buzz_score"`
-	// Country: Country name
+	// Country: Name of the country. Each ticker counts in the country of its company. If the company has no country, the ticker counts in the country of its primary listing.
 	Country string `json:"country"`
-	// CurrentMarketCount: Sum of ticker-level currently open markets in the latest UTC-day snapshot; use this for live-only market breadth
+	// CurrentMarketCount: Number of open markets in the snapshots of the period's last UTC day, summed over the sector's or country's stocks. For the number of open markets, use this field, not `market_count`. A market is open when Polymarket marks it active and not closed and its `end_date` has not passed.
 	CurrentMarketCount int64 `json:"current_market_count"`
-	// MarketCount: Sum of ticker-level catalog lifetime-overlap market counts in the selected UTC window for this dimension; not a cross-ticker condition-id union
+	// MarketCount: Sum of the market counts of the sector's or country's tickers in the period. It is not a count of distinct markets across tickers. For each ticker, the API counts the distinct markets whose lifetime overlaps the period. The lifetime of a market comes from the API's market catalog. It starts at the market's first listing or its start date, whichever is earlier. A closed market ends at its closing time. Without a closing time, it ends at its scheduled end. Any other market ends at its scheduled end or its last listing, whichever is later. An active market without a scheduled end lasts until now.
 	MarketCount int64 `json:"market_count"`
-	// SentimentScore: Weighted implied sentiment; null when no underlying trades exist in the selected period
+	// SentimentScore: Weighted sentiment implied by the market prices of the sector's or country's tickers, from -1 bearish to +1 bullish. It uses order book prices where available. A ticker without trades still adds its price signal. It is `null` when the period has no directional sentiment evidence.
 	SentimentScore *float64 `json:"sentiment_score,omitempty"`
-	// TopTickers: Top 5 tickers by trade_count
+	// TopTickers: Top 5 tickers by `trade_count`.
 	TopTickers []string `json:"top_tickers"`
-	// TotalLiquidity: Windowed aggregated liquidity signal in USD over the selected period; not a current snapshot
+	// TotalLiquidity: Sum of the daily liquidity balances in USD over the period, not a current snapshot. See Buzz Score in the API description.
 	TotalLiquidity float64 `json:"total_liquidity"`
-	// TradeCount: Total trade count in period
+	// TradeCount: Number of trades on the sector's or country's tickers in the period.
 	TradeCount int64 `json:"trade_count"`
-	// Trend: Flow momentum over the current 3 UTC days vs previous 3 UTC days using trades, volume, market breadth and liquidity; not price movement. For `from`/`to`, anchors at `to` (or now when `to` is today). Values: rising, falling, stable.
+	// Trend: Direction of activity, not of price or sentiment. See Trend in the API description. Values: rising, falling, stable.
 	Trend string `json:"trend"`
-	// TrendHistory: Daily dimension buzz scores (oldest to newest). Length follows the resolved period, with a minimum of 7 values. Every slot describes only its UTC calendar day. The live final value describes today so far and can differ from period buzz_score. Closed historical windows end at `to`.
+	// TrendHistory: Buzz Score of each UTC day, oldest first, ending with the `to` day. It has one value per day of the period but at least 7 values. For a period shorter than 7 days, the first values cover the days before `from`. Each value covers only its own UTC day. A day without activity is `0.0`. The last value covers today so far when the period ends today, so it can differ from `buzz_score`.
 	TrendHistory []float64 `json:"trend_history"`
-	// UniqueTickers: Unique tickers in dimension
+	// UniqueTickers: Number of distinct tickers of the sector or country with Polymarket data in the period.
 	UniqueTickers int64 `json:"unique_tickers"`
-	// UniqueTraders: Exact distinct union of observed proxy and explicit maker wallet hashes for the dimension and UTC window; null when retained wallet-level trades do not fully cover the window
+	// UniqueTraders: Number of distinct wallets that traded the markets of the sector's or country's tickers in the period. A wallet counts once in the whole period, not once per UTC day or per ticker. The count includes the proxy wallet of each observed trade and each maker wallet that a trade names. It is `null` when the stored wallet-level trades do not cover the whole period.
 	UniqueTraders *int64 `json:"unique_traders,omitempty"`
 }
 
-// PolymarketTrendingSector: Trending sector on Polymarket.
+// PolymarketTrendingSector: A sector in the Polymarket trending list.
 type PolymarketTrendingSector struct {
-	// BearishPct: Outcome-aware bearish market percentage
+	// BearishPct: Percent of the classified market observations that are bearish. Each market counts once for every UTC day it is observed, so one market can count on several days. The API classifies each observation as bullish, bearish or neutral from the market price and from whether YES is bullish or bearish for the stock. An observation without a known direction or price counts as neutral.
 	BearishPct int64 `json:"bearish_pct"`
-	// BullishPct: Outcome-aware bullish market percentage
+	// BullishPct: Percent of the classified market observations that are bullish. Each market counts once for every UTC day it is observed, so one market can count on several days. The API classifies each observation as bullish, bearish or neutral from the market price and from whether YES is bullish or bearish for the stock. An observation without a known direction or price counts as neutral.
 	BullishPct int64 `json:"bullish_pct"`
-	// BuzzScore: Aggregated activity/flow buzz score using trades, volume, breadth, liquidity and participation
+	// BuzzScore: Buzz Score from 0 to 100. It measures attention, not sentiment. See Buzz Score in the API description. It uses the trades, volume, traders, markets, liquidity and momentum of the sector's or country's tickers.
 	BuzzScore *float64 `json:"buzz_score"`
-	// CurrentMarketCount: Sum of ticker-level currently open markets in the latest UTC-day snapshot; use this for live-only market breadth
+	// CurrentMarketCount: Number of open markets in the snapshots of the period's last UTC day, summed over the sector's or country's stocks. For the number of open markets, use this field, not `market_count`. A market is open when Polymarket marks it active and not closed and its `end_date` has not passed.
 	CurrentMarketCount int64 `json:"current_market_count"`
-	// MarketCount: Sum of ticker-level catalog lifetime-overlap market counts in the selected UTC window for this dimension; not a cross-ticker condition-id union
+	// MarketCount: Sum of the market counts of the sector's or country's tickers in the period. It is not a count of distinct markets across tickers. For each ticker, the API counts the distinct markets whose lifetime overlaps the period. The lifetime of a market comes from the API's market catalog. It starts at the market's first listing or its start date, whichever is earlier. A closed market ends at its closing time. Without a closing time, it ends at its scheduled end. Any other market ends at its scheduled end or its last listing, whichever is later. An active market without a scheduled end lasts until now.
 	MarketCount int64 `json:"market_count"`
-	// Sector: Sector name
+	// Sector: Name of the sector.
 	Sector string `json:"sector"`
-	// SentimentScore: Weighted implied sentiment; null when no underlying trades exist in the selected period
+	// SentimentScore: Weighted sentiment implied by the market prices of the sector's or country's tickers, from -1 bearish to +1 bullish. It uses order book prices where available. A ticker without trades still adds its price signal. It is `null` when the period has no directional sentiment evidence.
 	SentimentScore *float64 `json:"sentiment_score,omitempty"`
-	// TopTickers: Top 5 tickers by trade_count
+	// TopTickers: Top 5 tickers by `trade_count`.
 	TopTickers []string `json:"top_tickers"`
-	// TotalLiquidity: Windowed aggregated liquidity signal in USD over the selected period; not a current snapshot
+	// TotalLiquidity: Sum of the daily liquidity balances in USD over the period, not a current snapshot. See Buzz Score in the API description.
 	TotalLiquidity float64 `json:"total_liquidity"`
-	// TradeCount: Total trade count in period
+	// TradeCount: Number of trades on the sector's or country's tickers in the period.
 	TradeCount int64 `json:"trade_count"`
-	// Trend: Flow momentum over the current 3 UTC days vs previous 3 UTC days using trades, volume, market breadth and liquidity; not price movement. For `from`/`to`, anchors at `to` (or now when `to` is today). Values: rising, falling, stable.
+	// Trend: Direction of activity, not of price or sentiment. See Trend in the API description. Values: rising, falling, stable.
 	Trend string `json:"trend"`
-	// TrendHistory: Daily dimension buzz scores (oldest to newest). Length follows the resolved period, with a minimum of 7 values. Every slot describes only its UTC calendar day. The live final value describes today so far and can differ from period buzz_score. Closed historical windows end at `to`.
+	// TrendHistory: Buzz Score of each UTC day, oldest first, ending with the `to` day. It has one value per day of the period but at least 7 values. For a period shorter than 7 days, the first values cover the days before `from`. Each value covers only its own UTC day. A day without activity is `0.0`. The last value covers today so far when the period ends today, so it can differ from `buzz_score`.
 	TrendHistory []float64 `json:"trend_history"`
-	// UniqueTickers: Unique tickers in dimension
+	// UniqueTickers: Number of distinct tickers of the sector or country with Polymarket data in the period.
 	UniqueTickers int64 `json:"unique_tickers"`
-	// UniqueTraders: Exact distinct union of observed proxy and explicit maker wallet hashes for the dimension and UTC window; null when retained wallet-level trades do not fully cover the window
+	// UniqueTraders: Number of distinct wallets that traded the markets of the sector's or country's tickers in the period. A wallet counts once in the whole period, not once per UTC day or per ticker. The count includes the proxy wallet of each observed trade and each maker wallet that a trade names. It is `null` when the stored wallet-level trades do not cover the whole period.
 	UniqueTraders *int64 `json:"unique_traders,omitempty"`
 }
 
-// PolymarketTrendingStock: Trending stock from Polymarket in Reddit/X-compatible shape.
+// PolymarketTrendingStock: A stock or ETF in the Polymarket trending list, in a format compatible with Reddit and X/Twitter.
 type PolymarketTrendingStock struct {
-	// BearishPct: Outcome-aware bearish market percentage
+	// BearishPct: Percent of the classified market observations that are bearish. Each market counts once for every UTC day it is observed, so one market can count on several days. The API classifies each observation as bullish, bearish or neutral from the market price and from whether YES is bullish or bearish for the stock. An observation without a known direction or price counts as neutral.
 	BearishPct int64 `json:"bearish_pct"`
-	// BullishPct: Outcome-aware bullish market percentage
+	// BullishPct: Percent of the classified market observations that are bullish. Each market counts once for every UTC day it is observed, so one market can count on several days. The API classifies each observation as bullish, bearish or neutral from the market price and from whether YES is bullish or bearish for the stock. An observation without a known direction or price counts as neutral.
 	BullishPct int64 `json:"bullish_pct"`
-	// BuzzScore: Polymarket activity/flow discovery score (0-100); not directional sentiment
+	// BuzzScore: Buzz Score from 0 to 100. It measures attention, not sentiment. See Buzz Score in the API description.
 	BuzzScore *float64 `json:"buzz_score"`
-	// CompanyName: Instrument Graph company name; the product name for an ETF
+	// CompanyName: Company or ETF name, if known.
 	CompanyName *string `json:"company_name,omitempty"`
-	// CurrentMarketCount: Number of currently open markets in the latest UTC-day snapshot for ticker; use this for live-only market breadth
+	// CurrentMarketCount: Number of the stock's markets that are open in the snapshots of the period's last UTC day. For the number of open markets, use this field, not `market_count`. A market is open when Polymarket marks it active and not closed and its `end_date` has not passed.
 	CurrentMarketCount int64 `json:"current_market_count"`
-	// MarketCount: Distinct markets that existed for ticker within the selected UTC window, counted by market-catalog lifetime overlap
+	// MarketCount: Number of the stock's distinct markets whose lifetime overlaps the period. The lifetime of a market comes from the API's market catalog. It starts at the market's first listing or its start date, whichever is earlier. A closed market ends at its closing time. Without a closing time, it ends at its scheduled end. Any other market ends at its scheduled end or its last listing, whichever is later. An active market without a scheduled end lasts until now.
 	MarketCount int64 `json:"market_count"`
-	// SentimentScore: Orderbook-aware implied sentiment (-1 to +1); null when no directional sentiment evidence exists in the selected period
+	// SentimentScore: Sentiment implied by the prices of the stock's markets, from -1 bearish to +1 bullish. It uses order book prices where available. It is `null` when the period has no directional sentiment evidence.
 	SentimentScore *float64 `json:"sentiment_score,omitempty"`
-	// Ticker: Instrument Graph key: the company key for a stock (AAPL, BNY), the product key for an ETF (EWG)
+	// Ticker: Company or ETF key, such as `AAPL` or `EWG`.
 	Ticker string `json:"ticker"`
-	// TotalLiquidity: Windowed aggregated liquidity signal in USD over the selected period; not a current snapshot
+	// TotalLiquidity: Sum of the daily liquidity balances in USD over the period, not a current snapshot. See Buzz Score in the API description.
 	TotalLiquidity float64 `json:"total_liquidity"`
-	// TradeCount: Trade count in selected period
+	// TradeCount: Number of trades in the period.
 	TradeCount int64 `json:"trade_count"`
-	// Trend: Flow momentum over the current 3 UTC days vs previous 3 UTC days using trades, volume, market breadth and liquidity; not price movement. For `from`/`to`, anchors at `to` (or now when `to` is today). Values: rising, falling, stable.
+	// Trend: Direction of activity, not of price or sentiment. See Trend in the API description. Values: rising, falling, stable.
 	Trend string `json:"trend"`
-	// TrendHistory: Recent buzz history (oldest→newest). Length follows the resolved period, with a minimum of 7 values. Closed historical windows end at `to`.
+	// TrendHistory: Buzz Score of each UTC day, oldest first, ending with the `to` day. It has one value per day of the period but at least 7 values. For a period shorter than 7 days, the first values cover the days before `from`. Each value covers only its own UTC day. A day without activity is `0.0`. The last value covers today so far when the period ends today, so it can differ from `buzz_score`.
 	TrendHistory []float64 `json:"trend_history,omitempty"`
-	// UniqueTraders: Exact distinct union of observed proxy and explicit maker wallet hashes for the delivered scope and UTC window; null when retained wallet-level trades do not fully cover the window; not a complete market-wide participant census
+	// UniqueTraders: Number of distinct wallets that traded the stock's markets in the period. A wallet counts once in the whole period, not once per UTC day. The count includes the proxy wallet of each observed trade and each maker wallet that a trade names. It is `null` when the stored wallet-level trades do not cover the whole period. It is not a complete count of all traders in these markets.
 	UniqueTraders *int64 `json:"unique_traders,omitempty"`
 }
 
-// RateLimitError: Error response for rate-limit exceeded responses.
+// ProfessionalAccountRequiredError: Error `403` for a Professional endpoint called with a Free, Plus or Hobby key.
+type ProfessionalAccountRequiredError struct {
+	// Detail: Error details.
+	Detail ProfessionalAccountRequiredErrorDetail `json:"detail"`
+}
+
+// ProfessionalAccountRequiredErrorDetail: Details of a request to an endpoint the plan does not include.
+type ProfessionalAccountRequiredErrorDetail struct {
+	// AccountType: Plan of the API key: `free`, `plus` or `hobby`.
+	AccountType string `json:"account_type"`
+	// Error: Short name of the error.
+	Error string `json:"error"`
+	// Message: Error message with the upgrade link.
+	Message string `json:"message"`
+}
+
+// RateLimitError: Error `429` for an exceeded per-minute rate limit or monthly quota.
 type RateLimitError struct {
-	// Detail: Structured rate-limit details
+	// Detail: Error details.
 	Detail RateLimitErrorDetail `json:"detail"`
 }
 
-// RateLimitErrorDetail: Structured rate-limit error detail.
+// RateLimitErrorDetail: Details of an exceeded per-minute rate limit or monthly quota.
 type RateLimitErrorDetail struct {
-	// AccountType: Resolved account type or fallback tier
+	// AccountType: Plan of the API key. A key without a known plan gets the limits of the Free plan.
 	AccountType string `json:"account_type"`
-	// Contact: Plan or support URL for resolving the limit
+	// Contact: URL of the pricing or support page.
 	Contact *string `json:"contact,omitempty"`
-	// Error: Error type identifier
+	// Error: Short name of the error.
 	Error string `json:"error"`
-	// Limit: Applied request limit for the window
+	// Limit: Request limit of the current window.
 	Limit *int64 `json:"limit,omitempty"`
-	// Message: Human-readable error message
+	// Message: Error message.
 	Message string `json:"message"`
-	// Remaining: Requests remaining in the current window
+	// Remaining: Requests left in the current window.
 	Remaining *int64 `json:"remaining,omitempty"`
-	// ResetAt: ISO 8601 timestamp when the current window resets
+	// ResetAt: UTC time when the current window resets.
 	ResetAt *string `json:"reset_at,omitempty"`
-	// Used: Requests used in the current window
+	// Used: Requests made in the current window, if known.
 	Used *int64 `json:"used,omitempty"`
 }
 
-// RedditMarketSentimentDriver: Top asset contributing to the service-level Reddit market sentiment.
+// RedditMarketSentimentDriver: One of the top 5 stocks in the Reddit market sentiment.
 type RedditMarketSentimentDriver struct {
-	// BuzzScore: Asset buzz score in the selected period
+	// BuzzScore: Buzz Score of the stock in the period.
 	BuzzScore *float64 `json:"buzz_score"`
-	// Mentions: Attributed mentions in the selected period, including inherited thread-context mentions
+	// Mentions: Number of mentions in the period, inherited thread-context mentions included.
 	Mentions int64 `json:"mentions"`
-	// SentimentScore: Average sentiment score for this asset in the selected period
+	// SentimentScore: Average sentiment score of the stock's rated mentions in the period, from -1 bearish to +1 bullish. It is `null` without a rated mention.
 	SentimentScore *float64 `json:"sentiment_score,omitempty"`
-	// Ticker: Stock ticker symbol
+	// Ticker: Ticker of the stock.
 	Ticker string `json:"ticker"`
 }
 
-// RedditMarketSentimentResponse: Service-level Reddit market sentiment across all tracked stocks.
+// RedditMarketSentimentResponse: Reddit market sentiment across all tracked stocks.
 type RedditMarketSentimentResponse struct {
-	// ActiveTickers: Number of tickers with qualifying attributed Reddit activity in the selected period
+	// ActiveTickers: Number of stock tickers with mentions in the period.
 	ActiveTickers int64 `json:"active_tickers"`
-	// BearishPct: Bearish mention percentage; null without a rated mention
+	// BearishPct: Percent of rated mentions labeled `negative`, the label for a sentiment score of -0.14 or less. Neutral mentions count toward the total, so `bullish_pct` and `bearish_pct` can add up to less than 100. It is `null` without a rated mention.
 	BearishPct *int64 `json:"bearish_pct"`
-	// BullishPct: Bullish mention percentage; null without a rated mention
+	// BullishPct: Percent of rated mentions labeled `positive`, the label for a sentiment score of +0.14 or more. Neutral mentions count toward the total, so `bullish_pct` and `bearish_pct` can add up to less than 100. It is `null` without a rated mention.
 	BullishPct *int64 `json:"bullish_pct"`
-	// BuzzScore: Service-wide Reddit heat score relative to the service's trailing 90-day baseline. Around 50 = normal activity, higher values = hotter-than-usual service activity.
+	// BuzzScore: Buzz Score of all stock discussion on Reddit in the period, measured against the platform's activity in the 90 UTC days before the period's last day. About 50 is normal, 65 is high and 80 or more is unusually high. The weights are volume 45%, breadth 25%, engagement 15% and change 15%. Change compares the period with the equally long period before it. The volume part counts weighted mentions. Breadth grows with the number of active tickers and the subreddit spread. Engagement is upvotes per weighted mention. Sentiment does not change the score. For a period with volume, the baseline is a set of windows as long as the period. One window ends on each of these 90 days. Only full windows count. If fewer than 7 of these windows have volume, the API instead computes the score like the Buzz Score of a stock, from the platform's totals. That score includes the subreddit spread.
 	BuzzScore *float64 `json:"buzz_score"`
-	// Drivers: Top 5 stocks of the selected period by buzz_score. mentions and sentiment_score cover every day of the period.
+	// Drivers: Top 5 stocks of this platform's `/trending` in the period, with the same `buzz_score`, `mentions` and `sentiment_score`. The list is shorter when fewer stocks have activity.
 	Drivers []RedditMarketSentimentDriver `json:"drivers,omitempty"`
-	// Mentions: Total Reddit mentions across the selected period, including inherited thread-context mentions
+	// Mentions: Number of Reddit mentions in the period, inherited thread-context mentions included.
 	Mentions int64 `json:"mentions"`
-	// NegativeCount: Deprecated. Prefer bearish_pct with mentions for public analysis; retained for v1 compatibility.
+	// NegativeCount: Number of mentions labeled `negative`. This field is deprecated. Use `bearish_pct` with `mentions` instead.
 	// Deprecated: Retained for API compatibility.
 	NegativeCount int64 `json:"negative_count"`
-	// NeutralCount: Deprecated. Prefer bullish_pct, bearish_pct and mentions for public analysis; retained for v1 compatibility.
+	// NeutralCount: Number of mentions labeled `neutral`. This field is deprecated. Use `bullish_pct`, `bearish_pct` and `mentions` instead.
 	// Deprecated: Retained for API compatibility.
 	NeutralCount int64 `json:"neutral_count"`
-	// PositiveCount: Deprecated. Prefer bullish_pct with mentions for public analysis; retained for v1 compatibility.
+	// PositiveCount: Number of mentions labeled `positive`. This field is deprecated. Use `bullish_pct` with `mentions` instead.
 	// Deprecated: Retained for API compatibility.
 	PositiveCount int64 `json:"positive_count"`
-	// SentimentScore: Service-wide average sentiment score across all qualifying mentions in the selected period; null without a rated mention
+	// SentimentScore: Average sentiment score of all rated mentions in the period, from -1 bearish to +1 bullish. It is `null` without a rated mention.
 	SentimentScore *float64 `json:"sentiment_score,omitempty"`
-	// SubredditCount: Distinct subreddits contributing in the selected period
+	// SubredditCount: Number of subreddits with mentions in the period.
 	SubredditCount int64 `json:"subreddit_count"`
-	// TotalUpvotes: Total upvotes across attributed mentions in the selected period
+	// TotalUpvotes: Sum of the Reddit scores of the mentions in the period, upvotes minus downvotes.
 	TotalUpvotes int64 `json:"total_upvotes"`
-	// Trend: Activity momentum over the current 3 UTC days vs previous 3 UTC days using mentions, upvotes and subreddit breadth; not price movement. For `from`/`to`, anchors at `to` (or now when `to` is today).
+	// Trend: Direction of activity, not of price or sentiment. See Trend in the API description.
 	Trend *string `json:"trend,omitempty"`
-	// TrendHistory: Daily service-wide buzz scores (oldest→newest) using the same relative baseline calibration. Length = max(requested_days, 7) for successful requests; windows before platform availability return HTTP 422.
+	// TrendHistory: Market Buzz Score of each UTC day, oldest first, ending with the `to` day. Each value measures its day against the 90 UTC days before that day, so it does not change with the period. It has one value per day of the period but at least 7 values. For a period shorter than 7 days, the first values cover the days before `from`. The last value covers today so far when the period ends today.
 	TrendHistory []float64 `json:"trend_history,omitempty"`
-	// UniquePosts: Exact distinct Reddit post count across the selected UTC period
+	// UniquePosts: Number of distinct Reddit posts in the period. A post and its comments count once in the whole period, not once per UTC day.
 	UniquePosts int64 `json:"unique_posts"`
 }
 
-// RedditRawMentionItem: Raw Reddit mention row for one ticker.
+// RedditRawMentionItem: One Reddit mention of the stock.
 type RedditRawMentionItem struct {
-	// Author: Public Reddit author name, if scraped
+	// Author: Public Reddit user name, if collected. Treat it as personal data.
 	Author *string `json:"author,omitempty"`
-	// CommentID: Reddit comment identifier when the mention comes from a comment
+	// CommentID: ID of the Reddit comment. It is `null` when the mention comes from the post itself.
 	CommentID *string `json:"comment_id,omitempty"`
-	// CreatedUTC: UTC timestamp of creation (ISO 8601) Format: date-time.
+	// CreatedUTC: UTC time when the post or comment was written. It ends in `Z`. Format: date-time.
 	CreatedUTC string `json:"created_utc"`
-	// IsInherited: Whether ticker context was inherited from the parent thread instead of directly mentioned
+	// IsInherited: `true` when the mention is an inherited thread-context mention. Its ticker then comes from the post or comment it replies to, not from its own text.
 	IsInherited bool `json:"is_inherited"`
-	// PostID: Reddit post identifier
+	// PostID: ID of the Reddit post.
 	PostID *string `json:"post_id,omitempty"`
-	// SentimentLabel: Sentiment label (positive/negative/neutral)
+	// SentimentLabel: Sentiment label: `positive`, `negative` or `neutral`. It comes from the stored `sentiment_score`. A score of +0.14 or more is `positive`, -0.14 or less is `negative` and anything between is `neutral`. A mention stored under an earlier rule can keep its old label.
 	SentimentLabel *string `json:"sentiment_label,omitempty"`
-	// SentimentScore: Sentiment score (-1 to +1)
+	// SentimentScore: Sentiment score of the mention, from -1 bearish to +1 bullish.
 	SentimentScore *float64 `json:"sentiment_score,omitempty"`
-	// Subreddit: Source subreddit
+	// Subreddit: Subreddit name without `r/`.
 	Subreddit *string `json:"subreddit,omitempty"`
-	// TextSnippet: Stored mention snippet (truncated at ingestion time)
+	// TextSnippet: Stored snippet of the mention. The collector removes URLs, link targets, Markdown images and bare domains before detection and storage. Link labels and code spans stay. Mentions stored before a cleanup change keep their older text.
 	TextSnippet string `json:"text_snippet"`
-	// Upvotes: Reddit score (upvotes) for this mention row
+	// Upvotes: Reddit score of the post or comment, upvotes minus downvotes.
 	Upvotes int64 `json:"upvotes"`
 }
 
-// RedditRawMentionsResponse: Paginated raw Reddit mentions for a single ticker.
+// RedditRawMentionsResponse: One page of Reddit mentions of one stock.
 type RedditRawMentionsResponse struct {
-	// Count: Total number of matching raw rows for the requested include_inherited filter before limit and offset are applied; only the requested page is returned
+	// Count: Number of matching mentions before `limit` and `offset`. It follows the `include_inherited` filter. `results` holds only the requested page.
 	Count int64 `json:"count"`
-	// PeriodDays: Lookback window used for the query
+	// PeriodDays: Number of days in the period.
 	PeriodDays int64 `json:"period_days"`
-	// Results: Raw mention rows ordered by newest first
+	// Results: Mentions, newest first.
 	Results []RedditRawMentionItem `json:"results"`
-	// Ticker: Stock ticker symbol
+	// Ticker: Ticker of the stock or ETF.
 	Ticker string `json:"ticker"`
 }
 
-// RedditStatsResponse: Service statistics.
+// RedditStatsResponse: Size of the Reddit Stocks dataset.
 type RedditStatsResponse struct {
-	// MentionsToday: Stock mention rows created since today's UTC midnight, including posts, comments and inherited thread-context mentions
+	// MentionsToday: Number of mentions written since 00:00 UTC today. Posts, comments and inherited thread-context mentions all count.
 	MentionsToday *int64 `json:"mentions_today,omitempty"`
-	// SupportedTickers: Number of supported stock tickers
+	// SupportedTickers: Number of tickers that Reddit Stocks supports.
 	SupportedTickers int64 `json:"supported_tickers"`
-	// TotalMentions: All-time number of stored Reddit stock mentions
+	// TotalMentions: Number of Reddit stock mentions, all time.
 	TotalMentions int64 `json:"total_mentions"`
-	// UniqueTickers: Number of unique tickers with mentions
+	// UniqueTickers: Number of distinct tickers with stored mentions.
 	UniqueTickers int64 `json:"unique_tickers"`
-	// UniqueTickersToday: Unique tickers (detected using case-sensitive, uppercase-only patterns) including posts, comments and inherited thread-context mentions
+	// UniqueTickersToday: Number of distinct tickers with mentions written since 00:00 UTC today. Posts, comments and inherited thread-context mentions all count. Ticker symbols match only in upper case. Company names and aliases match in any case.
 	UniqueTickersToday *int64 `json:"unique_tickers_today,omitempty"`
 }
 
 // RedditSubredditTickerDay: Mentions of one asset in one subreddit on one UTC day.
 type RedditSubredditTickerDay struct {
-	// BearishPct: Percentage of bearish mentions; null without a rated mention
+	// BearishPct: Percent of rated mentions labeled `negative`, the label for a sentiment score of -0.14 or less. Neutral mentions count toward the total, so `bullish_pct` and `bearish_pct` can add up to less than 100. It is `null` without a rated mention.
 	BearishPct *int64 `json:"bearish_pct"`
-	// BullishPct: Percentage of bullish mentions; null without a rated mention
+	// BullishPct: Percent of rated mentions labeled `positive`, the label for a sentiment score of +0.14 or more. Neutral mentions count toward the total, so `bullish_pct` and `bearish_pct` can add up to less than 100. It is `null` without a rated mention.
 	BullishPct *int64 `json:"bullish_pct"`
-	// Date: UTC day, YYYY-MM-DD Format: date.
+	// Date: UTC day, as `YYYY-MM-DD`. Format: date.
 	Date string `json:"date"`
-	// ExplicitMentions: Direct mentions that name the asset in the post or comment text
+	// ExplicitMentions: Number of mentions that name the asset in the text of the post or comment.
 	ExplicitMentions int64 `json:"explicit_mentions"`
-	// InheritedMentions: Inherited thread-context mentions: replies that name no asset themselves and whose direct parent names only this asset
+	// InheritedMentions: Number of inherited thread-context mentions. These are replies that name no asset themselves. Their direct parent names only this asset.
 	InheritedMentions int64 `json:"inherited_mentions"`
-	// Mentions: Total attributed mentions: explicit direct mentions plus inherited thread-context mentions
+	// Mentions: Number of mentions. It is `explicit_mentions` plus `inherited_mentions`.
 	Mentions int64 `json:"mentions"`
-	// SentimentScore: Average sentiment from -1.0 to +1.0; null when no mention has a score
+	// SentimentScore: Average sentiment score of the rated mentions, from -1 bearish to +1 bullish. It is `null` without a rated mention.
 	SentimentScore *float64 `json:"sentiment_score,omitempty"`
-	// Subreddit: Lowercase subreddit name without `r/`
+	// Subreddit: Lowercase subreddit name without `r/`.
 	Subreddit string `json:"subreddit"`
-	// Ticker: Stock ticker symbol
+	// Ticker: Ticker of the stock or ETF.
 	Ticker string `json:"ticker"`
-	// TotalUpvotes: Net sum of upvotes (Reddit score) across these mentions; negative when downvotes prevail
+	// TotalUpvotes: Sum of the Reddit scores of these mentions, upvotes minus downvotes. It is negative when downvotes outnumber upvotes.
 	TotalUpvotes int64 `json:"total_upvotes"`
-	// UniquePosts: Distinct Reddit posts with these mentions
+	// UniquePosts: Number of distinct posts with these mentions. A post and its comments count once.
 	UniquePosts int64 `json:"unique_posts"`
 }
 
-// RootHealthResponse: Root API health status aggregated across platforms.
+// RootHealthResponse: Health of the API and of every platform.
 type RootHealthResponse struct {
-	// Service: Root service identifier
+	// Service: Name of the service, always `adanos-api`.
 	Service *string `json:"service,omitempty"`
-	// Services: Per-platform health payloads keyed by service identifier
+	// Services: The `/health` response of each platform, keyed by platform name, such as `reddit-stocks`. A platform that does not answer within 5 seconds has the `status` `timeout` instead. A check that fails with an error gives the `status` `unhealthy` and an `error`.
 	Services map[string]map[string]json.RawMessage `json:"services"`
-	// Status: Aggregated root health status Values: healthy, unhealthy.
+	// Status: `healthy` when every platform check passed, otherwise `unhealthy`. Values: healthy, unhealthy.
 	Status string `json:"status"`
-	// Summary: Aggregated health counts
+	// Summary: Counts of the platform checks.
 	Summary RootHealthSummary `json:"summary"`
-	// Version: Service version
+	// Version: API version.
 	Version string `json:"version"`
 }
 
-// RootHealthSummary: Aggregated root health summary.
+// RootHealthSummary: Counts of the platform health checks.
 type RootHealthSummary struct {
-	// Healthy: Number of checks that reported healthy
+	// Healthy: Number of platform checks that passed.
 	Healthy int64 `json:"healthy"`
-	// Total: Number of platform health checks
+	// Total: Number of platform checks.
 	Total int64 `json:"total"`
-	// Unhealthy: Number of checks that reported unhealthy or timed out
+	// Unhealthy: Number of platform checks that failed.
 	Unhealthy int64 `json:"unhealthy"`
-	// UnhealthyServices: Service identifiers that reported unhealthy or timed out
+	// UnhealthyServices: Platforms whose check failed, such as `reddit-stocks`.
 	UnhealthyServices []string `json:"unhealthy_services"`
 }
 
-// SchedulerStatus: Scheduler status information.
+// SchedulerStatus: Status of data collection.
 type SchedulerStatus struct {
-	// ErrorCount: Total number of scrape errors/failures
+	// ErrorCount: Number of failed collection cycles.
 	ErrorCount *int64 `json:"error_count,omitempty"`
-	// LastScrape: ISO timestamp of last scrape (null if never run)
+	// LastScrape: UTC time when the last collection cycle ended, in ISO 8601. It is `null` if no collection cycle has run.
 	LastScrape *string `json:"last_scrape,omitempty"`
-	// Note: Additional status information, for example why collection is not running
+	// Note: Extra status note, such as why collection is not running.
 	Note *string `json:"note,omitempty"`
-	// Running: Whether data collection is running
+	// Running: `true` while the collector marks itself as running and has sent a heartbeat within the last 90 minutes. A collector that stops cleanly makes it `false` at once.
 	Running bool `json:"running"`
-	// ScrapeCount: Total number of scrapes performed
+	// ScrapeCount: Number of collection cycles.
 	ScrapeCount *int64 `json:"scrape_count,omitempty"`
-	// SuccessRate: Scrape success rate (0.0-1.0)
+	// SuccessRate: Successful cycles divided by `scrape_count`, from 0 to 1.
 	SuccessRate *float64 `json:"success_rate,omitempty"`
 }
 
-// SearchResponse: Search results for stocks.
+// SearchResponse: Stocks and ETFs that match a search.
 type SearchResponse struct {
-	// Count: Total number of matching results before the limit is applied
+	// Count: Number of matches before `limit`.
 	Count int64 `json:"count"`
-	// PeriodDays: Fixed lookback window used for each summary block
+	// PeriodDays: Number of days the `summary` covers. It is always 7.
 	PeriodDays int64 `json:"period_days"`
-	// Query: Original search query
+	// Query: Search query as sent.
 	Query string `json:"query"`
-	// Results: Top matching stocks capped by the requested limit
+	// Results: Matches in sort order, at most `limit`.
 	Results []SearchResultItem `json:"results"`
 }
 
-// SearchResultItem: Individual search result item.
+// SearchResultItem: A stock or ETF that matches the search.
 type SearchResultItem struct {
-	// Aliases: Alternative names/aliases
+	// Aliases: Other names the search matches.
 	Aliases []string `json:"aliases,omitempty"`
-	// Country: Country of headquarters
+	// Country: Country of the company's headquarters.
 	Country *string `json:"country,omitempty"`
-	// Exchange: Stock exchange (NYSE, NASDAQ, etc.)
+	// Exchange: Exchange of the listing, such as `NYSE` or `NASDAQ`. It is `Unknown` when the exchange is not known.
 	Exchange *string `json:"exchange,omitempty"`
-	// Name: Company name
+	// Name: Company or ETF name.
 	Name string `json:"name"`
-	// Sector: Industry sector
+	// Sector: Sector of the company.
 	Sector *string `json:"sector,omitempty"`
-	// Summary: Last-7-days Reddit summary for this asset
+	// Summary: Reddit activity of the last 7 UTC days.
 	Summary StockSearchSummary `json:"summary"`
-	// Ticker: Stock ticker symbol
+	// Ticker: Ticker of the stock or ETF.
 	Ticker string `json:"ticker"`
-	// Type: Asset type (Stock, ETF, etc.)
+	// Type: Asset type, such as `Stock` or `ETF`. It defaults to `Stock`.
 	Type *string `json:"type,omitempty"`
 }
 
-// SentimentAnalyzeRequest: Direct text sentiment analysis request.
+// SentimentAnalyzeRequest: A text to score, with an optional target company.
 type SentimentAnalyzeRequest struct {
-	// Target: Optional: the company to judge the text for, as a name or ticker, for example `Apple` or `AAPL`. It should appear in the text; a company name works best. "Goldman Sachs cuts Apple price target" is negative for `Apple` and neutral for `Goldman Sachs`.
+	// Target: Company to score the text for, as a name or ticker, such as `Apple` or `AAPL`. Name a company that appears in the text. The API does not check this. A company name works best. "Goldman Sachs cuts Apple price target" is negative for `Apple` and neutral for `Goldman Sachs`.
 	Target *string `json:"target,omitempty"`
-	// Text: Financial text to analyze, for example a news headline or a sentence about a company.
+	// Text: Financial text to score, such as a news headline or a sentence about a company.
 	Text string `json:"text"`
 }
 
-// SentimentAnalyzeResponse: Direct text sentiment analysis response.
+// SentimentAnalyzeResponse: The sentiment of one text.
 type SentimentAnalyzeResponse struct {
-	// Components: Whitelisted finance sentiment engine components
+	// Components: Parts of the engine's score.
 	Components SentimentComponents `json:"components"`
-	// SentimentLabel: Adanos three-class sentiment label, matching top_mentions payloads Values: positive, neutral, negative.
+	// SentimentLabel: Sentiment label. A score of +0.14 or more is `positive`, -0.14 or less is `negative` and anything between is `neutral`. Values: positive, neutral, negative.
 	SentimentLabel string `json:"sentiment_label"`
-	// SentimentScore: -1.0 bearish to +1.0 bullish
+	// SentimentScore: Sentiment score of the text, from -1 bearish to +1 bullish.
 	SentimentScore float64 `json:"sentiment_score"`
-	// Text: Normalized input text that was analyzed
+	// Text: The scored text, with leading and trailing whitespace removed.
 	Text string `json:"text"`
 }
 
-// SentimentComponents: Whitelisted sentiment engine components exposed publicly.
+// SentimentComponents: Parts of the engine's score that the API publishes.
 type SentimentComponents struct {
-	// ContextualFinanceMatches: Engine 5.4.1 only; since engine 5.5 it is empty. Contextual finance phrases that informed scoring.
+	// ContextualFinanceMatches: Contextual finance phrases that the engine used for the score. Only engine 5.4.1 sets it. Since engine 5.5, it is empty. This field is deprecated.
 	// Deprecated: Retained for API compatibility.
 	ContextualFinanceMatches []string `json:"contextual_finance_matches,omitempty"`
-	// EmojiScore: Engine 5.4.1 only; since engine 5.5 it is 0. Emoji-derived sentiment score.
+	// EmojiScore: Sentiment score from emojis. Only engine 5.4.1 sets it. Since engine 5.5, it is `0`. This field is deprecated.
 	// Deprecated: Retained for API compatibility.
 	EmojiScore float64 `json:"emoji_score"`
-	// EngineVersion: Sentiment engine version
+	// EngineVersion: Version of the sentiment engine.
 	EngineVersion string `json:"engine_version"`
-	// ModelScore: Raw model score from -1 to +1: the probability of positive minus the probability of negative. `sentiment_score` maps it onto the shared scale, where ±0.14 separates positive and negative from neutral.
+	// ModelScore: Raw model score from -1 to +1. It is the probability of positive minus the probability of negative. `sentiment_score` is this value mapped onto the scale of all platforms, where +0.14 and -0.14 separate positive and negative from neutral.
 	ModelScore *float64 `json:"model_score,omitempty"`
-	// PhraseAdjustment: Engine 5.4.1 only; since engine 5.5 it is 0. Directional finance phrase adjustment.
+	// PhraseAdjustment: Adjustment from directional finance phrases. Only engine 5.4.1 sets it. Since engine 5.5, it is `0`. This field is deprecated.
 	// Deprecated: Retained for API compatibility.
 	PhraseAdjustment float64 `json:"phrase_adjustment"`
-	// PhraseMatches: Engine 5.4.1 only; since engine 5.5 it is empty. Directional finance phrases matched by the engine.
+	// PhraseMatches: Directional finance phrases the engine matched. Only engine 5.4.1 sets it. Since engine 5.5, it is empty. This field is deprecated.
 	// Deprecated: Retained for API compatibility.
 	PhraseMatches []SentimentPhraseMatch `json:"phrase_matches,omitempty"`
-	// RobertaScore: Engine 5.4.1 only; since engine 5.5 it is null; see `model_score`. RoBERTa ensemble score.
+	// RobertaScore: RoBERTa ensemble score. Only engine 5.4.1 sets it. Since engine 5.5, it is `null`. This field is deprecated. Use `model_score` instead.
 	// Deprecated: Retained for API compatibility.
 	RobertaScore *float64 `json:"roberta_score,omitempty"`
-	// VaderCompound: Engine 5.4.1 only; since engine 5.5 it is null. VADER compound score after finance lexicon tuning.
+	// VaderCompound: VADER compound score after finance lexicon tuning. Only engine 5.4.1 sets it. Since engine 5.5, it is `null`. This field is deprecated.
 	// Deprecated: Retained for API compatibility.
 	VaderCompound *float64 `json:"vader_compound,omitempty"`
 }
 
-// SentimentPhraseMatch: Whitelisted directional finance phrase metadata.
+// SentimentPhraseMatch: A directional finance phrase the engine matched.
 type SentimentPhraseMatch struct {
-	// Phrase: Matched finance phrase
+	// Phrase: Matched finance phrase.
 	Phrase string `json:"phrase"`
-	// Score: Internal phrase sentiment score
+	// Score: Internal sentiment score of the phrase.
 	Score float64 `json:"score"`
 }
 
-// StockExplanationResponse: AI-generated trend explanation for a stock.
+// StockExplanationResponse: AI explanation of why a stock is trending.
 type StockExplanationResponse struct {
-	// Cached: Whether the explanation was served from cache
+	// Cached: `true` when the explanation comes from the cache. The cache keeps an explanation for 6 hours. If the model is rate limited or times out, the API returns an older stored explanation if one exists. That explanation has `cached: true` and its original `generated_at`.
 	Cached bool `json:"cached"`
-	// CompanyName: Company name
+	// CompanyName: Name of the company or ETF.
 	CompanyName *string `json:"company_name,omitempty"`
-	// Explanation: AI-generated explanation of why this stock is trending
+	// Explanation: One or two sentences on why the stock is trending, written from dated evidence about this stock. Without strong evidence, it says there is no clear catalyst.
 	Explanation string `json:"explanation"`
-	// GeneratedAt: Timezone-aware UTC ISO timestamp when explanation was generated
+	// GeneratedAt: UTC time when the explanation was written.
 	GeneratedAt string `json:"generated_at"`
-	// Model: LLM model used for generation
+	// Model: Language model that wrote the explanation. The default is `deepseek-ai/DeepSeek-V4.1-Flash-1017`. An ETF gets a fixed sentence without a model call. `model` is then `etf-fallback` and `cached` is `false`.
 	Model *string `json:"model,omitempty"`
-	// Ticker: Stock ticker symbol
+	// Ticker: Ticker of the stock or ETF.
 	Ticker string `json:"ticker"`
 }
 
-// StockSearchSummary: Compact last-7-days summary attached to stock search results.
+// StockSearchSummary: Reddit activity of a search match in the last 7 UTC days.
 type StockSearchSummary struct {
-	// BuzzScore: Buzz score over the last 7 UTC calendar days
+	// BuzzScore: Buzz Score from 0 to 100. It measures attention, not sentiment. See Buzz Score in the API description.
 	BuzzScore *float64 `json:"buzz_score"`
-	// Mentions: Attributed mentions in the last 7 UTC calendar days, including inherited thread-context mentions
+	// Mentions: Number of mentions in the last 7 UTC days, inherited thread-context mentions included.
 	Mentions int64 `json:"mentions"`
-	// SentimentScore: Average sentiment score over the last 7 UTC calendar days
+	// SentimentScore: Average sentiment score of the rated mentions, from -1 bearish to +1 bullish. It is `null` without a rated mention.
 	SentimentScore *float64 `json:"sentiment_score,omitempty"`
-	// Trend: Activity momentum over the current 3 UTC days vs previous 3 UTC days using mentions, upvotes and subreddit breadth; not price movement. For `from`/`to`, anchors at `to` (or now when `to` is today).
+	// Trend: Direction of activity, not of price or sentiment. See Trend in the API description. It is `null` without mentions in the last 7 UTC days.
 	Trend *string `json:"trend,omitempty"`
 }
 
-// StockSentiment: Detailed sentiment analysis for a specific stock ticker.
+// StockSentiment: Reddit activity and sentiment of one stock or ETF in the period.
 type StockSentiment struct {
-	// BearishPct: Percentage of bearish mentions
+	// BearishPct: Percent of rated mentions labeled `negative`, the label for a sentiment score of -0.14 or less. Neutral mentions count toward the total, so `bullish_pct` and `bearish_pct` can add up to less than 100. It is `null` without a rated mention.
 	BearishPct *int64 `json:"bearish_pct,omitempty"`
-	// BullishPct: Percentage of bullish mentions
+	// BullishPct: Percent of rated mentions labeled `positive`, the label for a sentiment score of +0.14 or more. Neutral mentions count toward the total, so `bullish_pct` and `bearish_pct` can add up to less than 100. It is `null` without a rated mention.
 	BullishPct *int64 `json:"bullish_pct,omitempty"`
-	// BuzzScore: Buzz Score (0-100). Asymptotic scaling above 50.
+	// BuzzScore: Buzz Score from 0 to 100. It measures attention, not sentiment. See Buzz Score in the API description. The value is the same on `/trending`, `/stock/{ticker}`, `/compare` and `/search` for the same ticker and period.
 	BuzzScore *float64 `json:"buzz_score,omitempty"`
-	// CompanyName: Company name (null if unknown)
+	// CompanyName: Company or ETF name, if known.
 	CompanyName *string `json:"company_name,omitempty"`
-	// DailyTrend: Daily attributed mention breakdown for the selected period, with sentiment and buzz_score
+	// DailyTrend: Mentions, sentiment and Buzz Score of each UTC day in the period, newest first. A day without mentions has no entry. Inherited thread-context mentions count too. A mention counts on the UTC day it was written, even when the API stores it later, as long as `/mentions` still covers that day.
 	DailyTrend []DailyTrendItem `json:"daily_trend,omitempty"`
-	// Found: Legacy v1 data-availability flag. `true` means this service has qualifying data for this asset/window. `false` means the asset is supported, but this service has no qualifying data for the requested window. Planned for removal in v2.
+	// Found: `true` when this platform has data for the asset in the period. It is `false` when the asset is supported but has no data in the period. For an unsupported asset, the API returns `404` with the error code `unsupported_ticker`. This field is deprecated. The v2 API drops it. Use `buzz_score` instead, which is `null` when the asset has no data in the period.
 	// Deprecated: Retained for API compatibility.
 	Found bool `json:"found"`
-	// Mentions: Total attributed mentions in the selected period, including inherited thread-context mentions
+	// Mentions: Number of mentions in the period, inherited thread-context mentions included.
 	Mentions *int64 `json:"mentions,omitempty"`
-	// NegativeCount: Deprecated. Prefer bearish_pct with mentions for public analysis; retained for v1 compatibility.
+	// NegativeCount: Number of mentions labeled `negative`. This field is deprecated. Use `bearish_pct` with `mentions` instead.
 	// Deprecated: Retained for API compatibility.
 	NegativeCount *int64 `json:"negative_count,omitempty"`
-	// NeutralCount: Deprecated. Prefer bullish_pct, bearish_pct and mentions for public analysis; retained for v1 compatibility.
+	// NeutralCount: Number of mentions labeled `neutral`. This field is deprecated. Use `bullish_pct`, `bearish_pct` and `mentions` instead.
 	// Deprecated: Retained for API compatibility.
 	NeutralCount *int64 `json:"neutral_count,omitempty"`
-	// PeriodDays: Analysis period in days
+	// PeriodDays: Number of days in the period.
 	PeriodDays *int64 `json:"period_days,omitempty"`
-	// PositiveCount: Deprecated. Prefer bullish_pct with mentions for public analysis; retained for v1 compatibility.
+	// PositiveCount: Number of mentions labeled `positive`. This field is deprecated. Use `bullish_pct` with `mentions` instead.
 	// Deprecated: Retained for API compatibility.
 	PositiveCount *int64 `json:"positive_count,omitempty"`
-	// SentimentScore: Average sentiment score (-1 bearish to +1 bullish)
+	// SentimentScore: Average sentiment score of the rated mentions, from -1 bearish to +1 bullish. It is `null` without a rated mention.
 	SentimentScore *float64 `json:"sentiment_score,omitempty"`
-	// SubredditCount: Number of subreddits with mentions
+	// SubredditCount: Number of subreddits with mentions.
 	SubredditCount *int64 `json:"subreddit_count,omitempty"`
-	// Ticker: Stock ticker symbol
+	// Ticker: Ticker of the stock or ETF.
 	Ticker string `json:"ticker"`
-	// TopMentions: Top explicit mentions from the selected period, ranked by upvotes
+	// TopMentions: Top 10 explicit mentions in the period, ranked by upvotes, then recency. Inherited thread-context mentions are left out.
 	TopMentions []TopMention `json:"top_mentions,omitempty"`
-	// TopSubreddits: Top subreddits by attributed mention count
+	// TopSubreddits: Top 5 subreddits by mentions, inherited thread-context mentions included.
 	TopSubreddits []SubredditCount `json:"top_subreddits,omitempty"`
-	// TotalUpvotes: Total upvotes across attributed mentions
+	// TotalUpvotes: Sum of the Reddit scores of the mentions, upvotes minus downvotes. It is negative when downvotes outnumber upvotes.
 	TotalUpvotes *int64 `json:"total_upvotes,omitempty"`
-	// Trend: Activity momentum over the current 3 UTC days vs previous 3 UTC days using mentions, upvotes and subreddit breadth; not price movement. For `from`/`to`, anchors at `to` (or now when `to` is today).
+	// Trend: Direction of activity, not of price or sentiment. See Trend in the API description.
 	Trend *string `json:"trend,omitempty"`
-	// UniquePosts: Number of unique posts
+	// UniquePosts: Number of distinct posts. A post and its comments count once.
 	UniquePosts *int64 `json:"unique_posts,omitempty"`
 }
 
-// SubredditCount: Subreddit contributor metrics for a stock detail response.
+// SubredditCount: Activity of the stock in one subreddit.
 type SubredditCount struct {
-	// BuzzScore: Contributor-level buzz score for this subreddit in the selected period
+	// BuzzScore: Buzz Score of the stock in this subreddit in the period. It uses only mentions and engagement, not the other parts of the Buzz Score.
 	BuzzScore *float64 `json:"buzz_score,omitempty"`
-	// Count: Deprecated alias for mentions. Use mentions instead.
+	// Count: Deprecated copy of `mentions`. Use `mentions` instead.
 	// Deprecated: Retained for API compatibility.
 	Count int64 `json:"count"`
-	// Mentions: Attributed mentions in this subreddit
+	// Mentions: Number of mentions of the stock in this subreddit.
 	Mentions int64 `json:"mentions"`
-	// SentimentScore: Average sentiment score for this subreddit in the selected period
+	// SentimentScore: Average sentiment score of the stock's rated mentions in this subreddit in the period, from -1 bearish to +1 bullish. It is `null` without a rated mention.
 	SentimentScore *float64 `json:"sentiment_score,omitempty"`
-	// Subreddit: Subreddit name
+	// Subreddit: Subreddit name without `r/`.
 	Subreddit string `json:"subreddit"`
 }
 
-// TopMention: Top mention by upvotes.
+// TopMention: One of the most upvoted mentions of the stock.
 type TopMention struct {
-	// CreatedUTC: UTC timestamp of creation (ISO 8601) Format: date-time.
+	// CreatedUTC: UTC time when the post or comment was written. Format: date-time.
 	CreatedUTC string `json:"created_utc"`
-	// SentimentLabel: Sentiment label (positive/negative/neutral)
+	// SentimentLabel: Sentiment label: `positive`, `negative` or `neutral`. It comes from the stored `sentiment_score`. A score of +0.14 or more is `positive`, -0.14 or less is `negative` and anything between is `neutral`. A mention stored under an earlier rule can keep its old label.
 	SentimentLabel string `json:"sentiment_label"`
-	// SentimentScore: Sentiment score (-1 to +1)
+	// SentimentScore: Sentiment score of the mention, from -1 bearish to +1 bullish.
 	SentimentScore float64 `json:"sentiment_score"`
-	// Subreddit: Source subreddit
+	// Subreddit: Subreddit name without `r/`.
 	Subreddit string `json:"subreddit"`
-	// TextSnippet: Clean Reddit paragraph around the detected ticker mention (up to 500 chars)
+	// TextSnippet: Cleaned paragraph of the post or comment around the detected ticker, at most 500 characters long.
 	TextSnippet string `json:"text_snippet"`
-	// Upvotes: Number of upvotes
+	// Upvotes: Reddit score of the post or comment, upvotes minus downvotes.
 	Upvotes int64 `json:"upvotes"`
 }
 
-// TrendingCountry: Trending country with aggregated buzz metrics from Reddit.
+// TrendingCountry: A country in the Reddit trending list.
 type TrendingCountry struct {
-	// BearishPct: Percentage of sentiment-labeled mentions that are bearish; null without a rated mention
+	// BearishPct: Percent of rated mentions labeled `negative`, the label for a sentiment score of -0.14 or less. Neutral mentions count toward the total, so `bullish_pct` and `bearish_pct` can add up to less than 100. It is `null` without a rated mention.
 	BearishPct *int64 `json:"bearish_pct"`
-	// BullishPct: Percentage of sentiment-labeled mentions that are bullish; null without a rated mention
+	// BullishPct: Percent of rated mentions labeled `positive`, the label for a sentiment score of +0.14 or more. Neutral mentions count toward the total, so `bullish_pct` and `bearish_pct` can add up to less than 100. It is `null` without a rated mention.
 	BullishPct *int64 `json:"bullish_pct"`
-	// BuzzScore: Aggregated Buzz Score (0-100)
+	// BuzzScore: Buzz Score from 0 to 100. It measures attention, not sentiment. See Buzz Score in the API description. The API computes it like the Buzz Score of a stock, from the summed mentions per UTC day of the sector's or country's tickers.
 	BuzzScore float64 `json:"buzz_score"`
-	// Country: Country name
+	// Country: Name of the country.
 	Country string `json:"country"`
-	// Mentions: Total attributed mentions, including inherited thread-context mentions
+	// Mentions: Number of mentions in the period, inherited thread-context mentions included.
 	Mentions int64 `json:"mentions"`
-	// SentimentScore: Weighted average sentiment (-1 bearish to +1 bullish); null without a rated mention
+	// SentimentScore: Average sentiment score of all rated mentions of the tickers, from -1 bearish to +1 bullish. A ticker with more rated mentions weighs more. It is `null` without a rated mention.
 	SentimentScore *float64 `json:"sentiment_score"`
-	// SubredditCount: Number of subreddits with mentions
+	// SubredditCount: Number of subreddits with mentions.
 	SubredditCount int64 `json:"subreddit_count"`
-	// TopTickers: Top 5 tickers by mentions
+	// TopTickers: Top 5 tickers by mentions.
 	TopTickers []string `json:"top_tickers"`
-	// TotalUpvotes: Total upvotes across attributed mentions
+	// TotalUpvotes: Sum of the Reddit scores of the mentions, upvotes minus downvotes.
 	TotalUpvotes int64 `json:"total_upvotes"`
-	// Trend: Activity momentum over the current 3 UTC days vs previous 3 UTC days using mentions, upvotes and subreddit breadth; not price movement. For `from`/`to`, anchors at `to` (or now when `to` is today). Values: rising, falling, stable.
+	// Trend: Direction of activity, not of price or sentiment. See Trend in the API description. Values: rising, falling, stable.
 	Trend string `json:"trend"`
-	// TrendHistory: Daily dimension buzz scores (oldest to newest). Length follows the resolved period, with a minimum of 7 values. Every slot describes only its UTC calendar day. The live final value describes today so far and can differ from period buzz_score. Closed historical windows end at `to`.
+	// TrendHistory: Buzz Score of each UTC day, oldest first, ending with the `to` day. It has one value per day of the period but at least 7 values. For a period shorter than 7 days, the first values cover the days before `from`. Each value covers only its own UTC day. A day without activity is `0.0`. The last value covers today so far when the period ends today, so it can differ from `buzz_score`.
 	TrendHistory []float64 `json:"trend_history"`
-	// UniqueTickers: Number of unique tickers mentioned
+	// UniqueTickers: Number of distinct tickers with mentions.
 	UniqueTickers int64 `json:"unique_tickers"`
 }
 
-// TrendingSector: Trending sector with aggregated buzz metrics from Reddit.
+// TrendingSector: A sector in the Reddit trending list.
 type TrendingSector struct {
-	// BearishPct: Percentage of sentiment-labeled mentions that are bearish; null without a rated mention
+	// BearishPct: Percent of rated mentions labeled `negative`, the label for a sentiment score of -0.14 or less. Neutral mentions count toward the total, so `bullish_pct` and `bearish_pct` can add up to less than 100. It is `null` without a rated mention.
 	BearishPct *int64 `json:"bearish_pct"`
-	// BullishPct: Percentage of sentiment-labeled mentions that are bullish; null without a rated mention
+	// BullishPct: Percent of rated mentions labeled `positive`, the label for a sentiment score of +0.14 or more. Neutral mentions count toward the total, so `bullish_pct` and `bearish_pct` can add up to less than 100. It is `null` without a rated mention.
 	BullishPct *int64 `json:"bullish_pct"`
-	// BuzzScore: Aggregated Buzz Score (0-100)
+	// BuzzScore: Buzz Score from 0 to 100. It measures attention, not sentiment. See Buzz Score in the API description. The API computes it like the Buzz Score of a stock, from the summed mentions per UTC day of the sector's or country's tickers.
 	BuzzScore float64 `json:"buzz_score"`
-	// Mentions: Total attributed mentions, including inherited thread-context mentions
+	// Mentions: Number of mentions in the period, inherited thread-context mentions included.
 	Mentions int64 `json:"mentions"`
-	// Sector: Industry sector name
+	// Sector: Name of the sector.
 	Sector string `json:"sector"`
-	// SentimentScore: Weighted average sentiment (-1 bearish to +1 bullish); null without a rated mention
+	// SentimentScore: Average sentiment score of all rated mentions of the tickers, from -1 bearish to +1 bullish. A ticker with more rated mentions weighs more. It is `null` without a rated mention.
 	SentimentScore *float64 `json:"sentiment_score"`
-	// SubredditCount: Number of subreddits with mentions
+	// SubredditCount: Number of subreddits with mentions.
 	SubredditCount int64 `json:"subreddit_count"`
-	// TopTickers: Top 5 tickers by mentions
+	// TopTickers: Top 5 tickers by mentions.
 	TopTickers []string `json:"top_tickers"`
-	// TotalUpvotes: Total upvotes across attributed mentions
+	// TotalUpvotes: Sum of the Reddit scores of the mentions, upvotes minus downvotes.
 	TotalUpvotes int64 `json:"total_upvotes"`
-	// Trend: Activity momentum over the current 3 UTC days vs previous 3 UTC days using mentions, upvotes and subreddit breadth; not price movement. For `from`/`to`, anchors at `to` (or now when `to` is today). Values: rising, falling, stable.
+	// Trend: Direction of activity, not of price or sentiment. See Trend in the API description. Values: rising, falling, stable.
 	Trend string `json:"trend"`
-	// TrendHistory: Daily dimension buzz scores (oldest to newest). Length follows the resolved period, with a minimum of 7 values. Every slot describes only its UTC calendar day. The live final value describes today so far and can differ from period buzz_score. Closed historical windows end at `to`.
+	// TrendHistory: Buzz Score of each UTC day, oldest first, ending with the `to` day. It has one value per day of the period but at least 7 values. For a period shorter than 7 days, the first values cover the days before `from`. Each value covers only its own UTC day. A day without activity is `0.0`. The last value covers today so far when the period ends today, so it can differ from `buzz_score`.
 	TrendHistory []float64 `json:"trend_history"`
-	// UniqueTickers: Number of unique tickers mentioned
+	// UniqueTickers: Number of distinct tickers with mentions.
 	UniqueTickers int64 `json:"unique_tickers"`
 }
 
-// TrendingStock: Trending stock with buzz metrics from Reddit.
+// TrendingStock: A stock or ETF in the Reddit trending list.
 type TrendingStock struct {
-	// BearishPct: Percentage of bearish mentions; null without a rated mention
+	// BearishPct: Percent of rated mentions labeled `negative`, the label for a sentiment score of -0.14 or less. Neutral mentions count toward the total, so `bullish_pct` and `bearish_pct` can add up to less than 100. It is `null` without a rated mention.
 	BearishPct *int64 `json:"bearish_pct"`
-	// BullishPct: Percentage of bullish mentions; null without a rated mention
+	// BullishPct: Percent of rated mentions labeled `positive`, the label for a sentiment score of +0.14 or more. Neutral mentions count toward the total, so `bullish_pct` and `bearish_pct` can add up to less than 100. It is `null` without a rated mention.
 	BullishPct *int64 `json:"bullish_pct"`
-	// BuzzScore: Buzz Score (0-100). Asymptotic scaling above 50.
+	// BuzzScore: Buzz Score from 0 to 100. It measures attention, not sentiment. See Buzz Score in the API description. The value is the same on `/trending`, `/stock/{ticker}`, `/compare` and `/search` for the same ticker and period.
 	BuzzScore float64 `json:"buzz_score"`
-	// CompanyName: Company name (null if unknown)
+	// CompanyName: Company or ETF name, if known.
 	CompanyName *string `json:"company_name,omitempty"`
-	// Mentions: Total attributed mentions, including inherited thread-context mentions
+	// Mentions: Number of mentions in the period, inherited thread-context mentions included. A post or comment that names 50 to 99 distinct tickers adds a mention of each with a sentiment score of `0.0`. The API skips a post or comment that names 100 or more.
 	Mentions int64 `json:"mentions"`
-	// SentimentScore: Average sentiment score (-1 bearish to +1 bullish); null without a rated mention
+	// SentimentScore: Average sentiment score of the rated mentions, from -1 bearish to +1 bullish. It is `null` without a rated mention. Mentions from a post or comment with 50 to 99 distinct tickers count as `0.0`. So do mentions from German-language subreddits such as `r/mauerstrassenwetten`.
 	SentimentScore *float64 `json:"sentiment_score"`
-	// SubredditCount: Number of subreddits with mentions
+	// SubredditCount: Number of subreddits with mentions.
 	SubredditCount int64 `json:"subreddit_count"`
-	// Ticker: Stock ticker symbol
+	// Ticker: Ticker of the stock or ETF.
 	Ticker string `json:"ticker"`
-	// TotalUpvotes: Total upvotes across attributed mentions
+	// TotalUpvotes: Sum of the Reddit scores of the mentions, upvotes minus downvotes. It is negative when downvotes outnumber upvotes.
 	TotalUpvotes int64 `json:"total_upvotes"`
-	// Trend: Activity momentum over the current 3 UTC days vs previous 3 UTC days using mentions, upvotes and subreddit breadth; not price movement. For `from`/`to`, anchors at `to` (or now when `to` is today). Values: rising, falling, stable.
+	// Trend: Direction of activity, not of price or sentiment. See Trend in the API description. Values: rising, falling, stable.
 	Trend string `json:"trend"`
-	// TrendHistory: Daily buzz scores (oldest→newest). Length follows the resolved period, with a minimum of 7 values. Values 0-100.
+	// TrendHistory: Buzz Score of each UTC day, oldest first, ending with the `to` day. It has one value per day of the period but at least 7 values. For a period shorter than 7 days, the first values cover the days before `from`. Each value covers only its own UTC day. A day without activity is `0.0`. The last value covers today so far when the period ends today, so it can differ from `buzz_score`.
 	TrendHistory []float64 `json:"trend_history,omitempty"`
-	// UniquePosts: Number of unique posts
+	// UniquePosts: Number of distinct posts. A post and its comments count once.
 	UniquePosts int64 `json:"unique_posts"`
 }
 
-// UnsupportedAssetError: Error response for unsupported v1 stock/crypto asset requests.
+// UnsupportedAssetError: Error `404` for an unsupported asset.
 type UnsupportedAssetError struct {
-	// Detail: Structured unsupported asset details
+	// Detail: Error details.
 	Detail UnsupportedAssetErrorDetail `json:"detail"`
 }
 
-// UnsupportedAssetErrorDetail: Structured detail for unsupported v1 stock/crypto asset requests.
+// UnsupportedAssetErrorDetail: Details of a request for an unsupported asset.
 type UnsupportedAssetErrorDetail struct {
-	// ErrorCode: Machine-readable unsupported asset error code
+	// ErrorCode: Error code. It is `unsupported_symbol` on Reddit Crypto and `unsupported_ticker` on the other platforms.
 	ErrorCode string `json:"error_code"`
-	// Message: Human-readable unsupported asset message
+	// Message: Error message.
 	Message string `json:"message"`
 }
 
-// ValidationError: FastAPI/Pydantic validation error item.
+// ValidationError: One invalid input.
 type ValidationError struct {
-	// Loc: Location of the invalid input
+	// Loc: Location of the invalid input, such as `["query", "limit"]`.
 	Loc []json.RawMessage `json:"loc"`
-	// Msg: Validation failure message
+	// Msg: Error message.
 	Msg string `json:"msg"`
-	// Type: Validation error type
+	// Type: Error type, such as `less_than_equal`.
 	Type string `json:"type"`
 }
 
-// XCompareResponse: Comparison response for multiple X/Twitter stocks.
+// XCompareResponse: A comparison of several stocks and ETFs on X/Twitter.
 type XCompareResponse struct {
-	// PeriodDays: Analysis period in days
+	// PeriodDays: Number of days in the period, `from` and `to` included. Without `from`, the period has 7 days.
 	PeriodDays int64 `json:"period_days"`
-	// Stocks: Stocks sorted by buzz_score descending
+	// Stocks: Stocks and ETFs, highest `buzz_score` first. The API sorts ties by ticker in ascending order.
 	Stocks []XCompareStockItem `json:"stocks"`
 }
 
-// XCompareStockItem: Individual stock in X/Twitter comparison.
+// XCompareStockItem: A stock or ETF in an X/Twitter comparison.
 type XCompareStockItem struct {
-	// BearishPct: Percentage of bearish tweet mentions
+	// BearishPct: Percent of rated mentions labeled `negative`, the label for a sentiment score of -0.14 or less. Neutral mentions count toward the total, so `bullish_pct` and `bearish_pct` can add up to less than 100. It is `null` without a rated mention.
 	BearishPct *int64 `json:"bearish_pct,omitempty"`
-	// BullishPct: Percentage of bullish tweet mentions
+	// BullishPct: Percent of rated mentions labeled `positive`, the label for a sentiment score of +0.14 or more. Neutral mentions count toward the total, so `bullish_pct` and `bearish_pct` can add up to less than 100. It is `null` without a rated mention.
 	BullishPct *int64 `json:"bullish_pct,omitempty"`
-	// BuzzScore: Aggregated Buzz Score (0-100) from X mentions
+	// BuzzScore: Buzz Score from 0 to 100. It measures attention, not sentiment. See Buzz Score in the API description.
 	BuzzScore *float64 `json:"buzz_score"`
-	// CompanyName: Company name
+	// CompanyName: Company or ETF name, if known.
 	CompanyName *string `json:"company_name,omitempty"`
-	// Mentions: Total tweet mentions
+	// Mentions: Number of tweets that mention the stock in the period. Replies count too, including a reply that takes the stock from its parent tweet.
 	Mentions int64 `json:"mentions"`
-	// SentimentScore: Average sentiment score from tweet analysis (-1 to +1)
+	// SentimentScore: Average sentiment score of the rated mentions, from -1 bearish to +1 bullish. It is `null` without a rated mention.
 	SentimentScore *float64 `json:"sentiment_score,omitempty"`
-	// Ticker: Stock ticker symbol
+	// Ticker: Ticker of the stock or ETF.
 	Ticker string `json:"ticker"`
-	// TotalUpvotes: Total likes across all tweet mentions
+	// TotalUpvotes: Sum of the likes of the tweets.
 	TotalUpvotes int64 `json:"total_upvotes"`
-	// Trend: Activity momentum over the current 3 UTC days vs previous 3 UTC days, not price movement. Null when no qualifying X data exists.
+	// Trend: Direction of activity, not of price or sentiment. See Trend in the API description. It is `null` when no tweet mentions the stock in the period.
 	Trend *string `json:"trend,omitempty"`
-	// TrendHistory: Daily buzz history (oldest to newest). Length follows the resolved period, with a minimum of 7 values when data exists. Closed historical windows end at `to`. Empty when no qualifying data exists.
+	// TrendHistory: Buzz Score of each UTC day, oldest first, ending with the `to` day. It is empty when no tweet mentions the stock in the period. Otherwise it has one value per day of the period but at least 7 values. For a period shorter than 7 days, the first values cover the days before `from`. Each value covers only its own UTC day. A day without activity is `0.0`. The last value covers today so far when the period ends today, so it can differ from `buzz_score`.
 	TrendHistory []float64 `json:"trend_history,omitempty"`
-	// UniqueAuthors: Exact number of distinct authors of the ticker's mentions across the selected UTC period
+	// UniqueAuthors: Number of distinct authors of the stock's tweets in the period. An author counts once in the whole period, not once per UTC day. The count is the same on `/trending`, `/stock/{ticker}` and `/compare`.
 	UniqueAuthors *int64 `json:"unique_authors,omitempty"`
-	// UniqueTweets: Number of unique tweets mentioning this ticker (distinct tweet_id)
+	// UniqueTweets: Number of distinct tweets that mention the stock in the period, counted by tweet ID.
 	UniqueTweets int64 `json:"unique_tweets"`
 }
 
-// XDailyTrendItem: Daily trend data point for X/Twitter.
+// XDailyTrendItem: X/Twitter activity of the stock on one UTC day.
 type XDailyTrendItem struct {
-	// BearishPct: Bearish tweet percentage for this date, calculated from negative sentiment-classified tweets
+	// BearishPct: Percent of the day's tweets labeled `negative`.
 	BearishPct *int64 `json:"bearish_pct,omitempty"`
-	// BullishPct: Bullish tweet percentage for this date, calculated from positive sentiment-classified tweets
+	// BullishPct: Percent of the day's tweets labeled `positive`.
 	BullishPct *int64 `json:"bullish_pct,omitempty"`
-	// BuzzScore: Buzz score for this date (0-100); null until the day is aggregated, while the activity fields are already filled
+	// BuzzScore: Buzz Score of the UTC day. It is `null` until the API stores the day's score. The activity fields are filled before that.
 	BuzzScore *float64 `json:"buzz_score,omitempty"`
-	// Date: Date in YYYY-MM-DD format
+	// Date: UTC day, as `YYYY-MM-DD`.
 	Date string `json:"date"`
-	// Mentions: Number of tweet mentions on this date
+	// Mentions: Number of tweets that mention the stock on the day.
 	Mentions int64 `json:"mentions"`
-	// SentimentScore: Average sentiment score for the day
+	// SentimentScore: Average sentiment score of the day's rated mentions, from -1 bearish to +1 bullish. It is `null` without a rated mention.
 	SentimentScore *float64 `json:"sentiment_score,omitempty"`
 }
 
-// XHealthResponse: X/Twitter service health status - aligned with Reddit health response.
+// XHealthResponse: Health of X/Twitter data collection.
 type XHealthResponse struct {
-	// Error: Error message if unhealthy
+	// Error: Error message when the platform is unhealthy.
 	Error *string `json:"error,omitempty"`
-	// Scheduler: Data collection status
+	// Scheduler: Status of data collection.
 	Scheduler *XSchedulerStatus `json:"scheduler,omitempty"`
-	// Service: Service identifier
+	// Service: Identifier of the platform, always `x-stocks`.
 	Service string `json:"service"`
-	// Status: Current health status (healthy/unhealthy)
+	// Status: `unhealthy` when the database cannot be read, otherwise `healthy`.
 	Status string `json:"status"`
-	// TickersTracked: Distinct tickers observed in the most recent scrape cycle. Null when the counters cannot be read; see scheduler.note.
+	// TickersTracked: Number of distinct tickers that the health check counts. The `200` response text of each health endpoint says which ones and what a failed read of the counters returns.
 	TickersTracked *int64 `json:"tickers_tracked,omitempty"`
-	// TotalMentions: Mentions observed in the most recent scrape cycle. Null when the counters cannot be read; see scheduler.note.
+	// TotalMentions: Number of mentions that the health check counts. The `200` response text of each health endpoint says which ones and what a failed read of the counters returns.
 	TotalMentions *int64 `json:"total_mentions,omitempty"`
-	// Version: Current API version
+	// Version: API version.
 	Version string `json:"version"`
 }
 
-// XMarketSentimentDriver: Top asset contributing to the service-level X market sentiment.
+// XMarketSentimentDriver: One of the top 5 stocks in the X/Twitter market sentiment.
 type XMarketSentimentDriver struct {
-	// BuzzScore: Asset buzz score in the selected period
+	// BuzzScore: Buzz Score of the stock in the period.
 	BuzzScore *float64 `json:"buzz_score"`
-	// Mentions: Tweet mentions in the selected period
+	// Mentions: Number of tweets that mention the stock in the period.
 	Mentions int64 `json:"mentions"`
-	// SentimentScore: Average tweet sentiment score for this asset
+	// SentimentScore: Average sentiment score of the stock's rated mentions in the period, from -1 bearish to +1 bullish. It is `null` without a rated mention.
 	SentimentScore *float64 `json:"sentiment_score,omitempty"`
-	// Ticker: Stock ticker symbol
+	// Ticker: Ticker of the stock.
 	Ticker string `json:"ticker"`
 }
 
-// XMarketSentimentResponse: Service-level X/Twitter market sentiment across all tracked stocks.
+// XMarketSentimentResponse: X/Twitter market sentiment across all tracked stocks.
 type XMarketSentimentResponse struct {
-	// ActiveTickers: Number of tickers with X activity in the selected period
+	// ActiveTickers: Number of tickers with mentions in the period.
 	ActiveTickers int64 `json:"active_tickers"`
-	// BearishPct: Bearish tweet percentage; null when there are no mentions
+	// BearishPct: Percent of rated mentions labeled `negative`, the label for a sentiment score of -0.14 or less. Neutral mentions count toward the total, so `bullish_pct` and `bearish_pct` can add up to less than 100. It is `null` without a rated mention.
 	BearishPct *int64 `json:"bearish_pct"`
-	// BullishPct: Bullish tweet percentage; null when there are no mentions
+	// BullishPct: Percent of rated mentions labeled `positive`, the label for a sentiment score of +0.14 or more. Neutral mentions count toward the total, so `bullish_pct` and `bearish_pct` can add up to less than 100. It is `null` without a rated mention.
 	BullishPct *int64 `json:"bullish_pct"`
-	// BuzzScore: Service-wide X/Twitter heat score relative to the service's trailing 90-day baseline. Around 50 = normal activity, higher values = hotter-than-usual X activity.
+	// BuzzScore: Buzz Score of all stock discussion on X/Twitter in the period, measured against the platform's activity in the 90 UTC days before the period's last day. About 50 is normal, 65 is high and 80 or more is unusually high. The weights are volume 45%, breadth 25%, engagement 15% and change 15%. Change compares the period with the equally long period before it. The volume part counts mentions. Breadth grows with the number of active tickers and the author spread. Engagement is likes per mention. Sentiment does not change the score. For a period with volume, the baseline is a set of windows as long as the period. One window ends on each of these 90 days. Only full windows count. If fewer than 7 of these windows have volume, the API instead computes the score like the Buzz Score of a stock, from the platform's totals. That score includes the author spread.
 	BuzzScore *float64 `json:"buzz_score"`
-	// Drivers: Top 5 stocks of the selected period by buzz_score. mentions and sentiment_score cover every day of the period.
+	// Drivers: Top 5 stocks of this platform's `/trending` in the period, with the same `buzz_score`, `mentions` and `sentiment_score`. The list is shorter when fewer stocks have activity.
 	Drivers []XMarketSentimentDriver `json:"drivers,omitempty"`
-	// Mentions: Tweet mentions across the selected period
+	// Mentions: Number of mentions in the period. A tweet counts once per stock it mentions.
 	Mentions int64 `json:"mentions"`
-	// NegativeCount: Deprecated. Prefer bearish_pct with mentions for public analysis; retained for v1 compatibility.
+	// NegativeCount: Number of mentions labeled `negative`. This field is deprecated. Use `bearish_pct` with `mentions` instead.
 	// Deprecated: Retained for API compatibility.
 	NegativeCount int64 `json:"negative_count"`
-	// NeutralCount: Deprecated. Prefer bullish_pct, bearish_pct and mentions for public analysis; retained for v1 compatibility.
+	// NeutralCount: Number of neutral mentions, including non-English replies. This field is deprecated. Use `bullish_pct`, `bearish_pct` and `mentions` instead.
 	// Deprecated: Retained for API compatibility.
 	NeutralCount int64 `json:"neutral_count"`
-	// PositiveCount: Deprecated. Prefer bullish_pct with mentions for public analysis; retained for v1 compatibility.
+	// PositiveCount: Number of mentions labeled `positive`. This field is deprecated. Use `bullish_pct` with `mentions` instead.
 	// Deprecated: Retained for API compatibility.
 	PositiveCount int64 `json:"positive_count"`
-	// SentimentScore: Service-wide average tweet sentiment score
+	// SentimentScore: Average sentiment score of all rated mentions in the period, from -1 bearish to +1 bullish. It is `null` without a rated mention.
 	SentimentScore *float64 `json:"sentiment_score,omitempty"`
-	// TotalUpvotes: Total likes across the selected period
+	// TotalUpvotes: Sum of the likes of the tweets. A tweet counts once per stock it mentions.
 	TotalUpvotes int64 `json:"total_upvotes"`
-	// Trend: Activity momentum over the current 3 UTC days vs previous 3 UTC days using mentions, likes and author breadth; not price movement. For `from`/`to`, anchors at `to` (or now when `to` is today).
+	// Trend: Direction of activity, not of price or sentiment. See Trend in the API description.
 	Trend *string `json:"trend,omitempty"`
-	// TrendHistory: Daily service-wide buzz scores (oldest→newest) using the same relative baseline calibration. Length = max(requested_days, 7) for successful requests; windows before platform availability return HTTP 422.
+	// TrendHistory: Market Buzz Score of each UTC day, oldest first, ending with the `to` day. Each value measures its day against the 90 UTC days before that day, so it does not change with the period. It has one value per day of the period but at least 7 values. For a period shorter than 7 days, the first values cover the days before `from`. The last value covers today so far when the period ends today.
 	TrendHistory []float64 `json:"trend_history,omitempty"`
-	// UniqueAuthors: Exact distinct author breadth across the selected UTC period
+	// UniqueAuthors: Number of distinct authors in the period. An author counts once in the whole period, not once per UTC day.
 	UniqueAuthors int64 `json:"unique_authors"`
-	// UniqueTweets: Exact distinct tweet count across the selected UTC period
+	// UniqueTweets: Number of distinct tweets in the period. Each tweet counts once in the whole period.
 	UniqueTweets int64 `json:"unique_tweets"`
 }
 
-// XRawMentionItem: Raw tweet mention row for one stock ticker.
+// XRawMentionItem: One tweet that mentions the stock.
 type XRawMentionItem struct {
-	// Author: Public X/Twitter username, if scraped
+	// Author: Public X/Twitter user name, if collected. Treat it as personal data.
 	Author *string `json:"author,omitempty"`
-	// CreatedUTC: Tweet creation time in UTC (ISO 8601) when available
+	// CreatedUTC: UTC time when the tweet was written. It ends in `Z`. It is `null` when unknown.
 	CreatedUTC *string `json:"created_utc,omitempty"`
-	// IsReply: Whether this row comes from a reply tweet
+	// IsReply: `true` when the tweet is a reply.
 	IsReply bool `json:"is_reply"`
-	// Likes: Number of likes
+	// Likes: Number of likes of the tweet.
 	Likes int64 `json:"likes"`
-	// ParentTweetID: Parent tweet identifier for replies
+	// ParentTweetID: ID of the parent tweet of a reply.
 	ParentTweetID *string `json:"parent_tweet_id,omitempty"`
-	// Retweets: Number of retweets
+	// Retweets: Number of retweets of the tweet.
 	Retweets int64 `json:"retweets"`
-	// SentimentLabel: Sentiment label (positive/negative/neutral)
+	// SentimentLabel: Sentiment label: `positive`, `negative` or `neutral`. It comes from the stored `sentiment_score`. A score of +0.14 or more is `positive`, -0.14 or less is `negative` and anything between is `neutral`. A mention stored under an earlier rule can keep its old label.
 	SentimentLabel *string `json:"sentiment_label,omitempty"`
-	// SentimentScore: Sentiment score (-1 to +1)
+	// SentimentScore: Sentiment score of the tweet, from -1 bearish to +1 bullish.
 	SentimentScore *float64 `json:"sentiment_score,omitempty"`
-	// TextSnippet: Tweet text snippet
+	// TextSnippet: Snippet of the tweet as stored, at most 280 characters.
 	TextSnippet string `json:"text_snippet"`
-	// TweetID: Tweet identifier
+	// TweetID: ID of the tweet.
 	TweetID string `json:"tweet_id"`
-	// Views: Number of views
+	// Views: Number of views of the tweet.
 	Views *int64 `json:"views,omitempty"`
 }
 
-// XRawMentionsResponse: Paginated raw tweet mentions for a single stock ticker.
+// XRawMentionsResponse: One page of the tweets that mention a stock.
 type XRawMentionsResponse struct {
-	// Count: Total number of matching raw rows before limit and offset are applied; only the requested page is returned
+	// Count: Number of matching tweets before `limit` and `offset`. `results` holds only the requested page.
 	Count int64 `json:"count"`
-	// PeriodDays: Lookback window used for the query
+	// PeriodDays: Number of days in the period.
 	PeriodDays int64 `json:"period_days"`
-	// Results: Raw tweet rows ordered by newest first
+	// Results: Tweets, newest first.
 	Results []XRawMentionItem `json:"results"`
-	// Ticker: Stock ticker symbol
+	// Ticker: Ticker of the stock or ETF.
 	Ticker string `json:"ticker"`
 }
 
 // XSchedulerStatus: X/Twitter data collection status.
 type XSchedulerStatus struct {
-	// ErrorCount: Total failed scrape cycles
+	// ErrorCount: Number of failed collection cycles since the collector started.
 	ErrorCount *int64 `json:"error_count,omitempty"`
-	// LastScrape: ISO timestamp of last completed scrape cycle
+	// LastScrape: UTC time when the last collection cycle ended, in ISO 8601. It is `null` if no collection cycle has run.
 	LastScrape *string `json:"last_scrape,omitempty"`
-	// Note: Additional status info (e.g., worker crash warning)
+	// Note: Extra status note, such as why collection is not running.
 	Note *string `json:"note,omitempty"`
-	// Running: Whether data collection is running (reported within the last 90 minutes)
+	// Running: `true` while the collector marks itself as running and has sent a heartbeat within the last 90 minutes. A collector that stops cleanly makes it `false` at once.
 	Running bool `json:"running"`
-	// ScrapeCount: Total completed scrape cycles since worker start
+	// ScrapeCount: Number of collection cycles since the collector started.
 	ScrapeCount *int64 `json:"scrape_count,omitempty"`
-	// SuccessRate: Success rate (success_count / scrape_count)
+	// SuccessRate: Successful cycles divided by `scrape_count`, from 0 to 1.
 	SuccessRate *float64 `json:"success_rate,omitempty"`
 }
 
-// XSearchResponse: Search response for X/Twitter stocks.
+// XSearchResponse: Search matches with their X/Twitter activity.
 type XSearchResponse struct {
-	// Count: Total number of matching results before the limit is applied
+	// Count: Number of matches before `limit`.
 	Count int64 `json:"count"`
-	// PeriodDays: Fixed lookback window used for each summary block
+	// PeriodDays: Number of days the `summary` covers. It is always 7.
 	PeriodDays int64 `json:"period_days"`
-	// Query: Original search query
+	// Query: Search query as sent.
 	Query string `json:"query"`
-	// Results: Top matching stocks capped by the requested limit
+	// Results: Matches in sort order, at most `limit`.
 	Results []XSearchResultItem `json:"results"`
 }
 
-// XSearchResultItem: Individual X/Twitter search result item.
+// XSearchResultItem: One stock or ETF that matches the search.
 type XSearchResultItem struct {
-	// Aliases: Alternative names/aliases
+	// Aliases: Other names the search matches.
 	Aliases []string `json:"aliases,omitempty"`
-	// Country: Country of headquarters
+	// Country: Country of the company's headquarters.
 	Country *string `json:"country,omitempty"`
-	// Exchange: Stock exchange
+	// Exchange: Exchange of the listing, such as `NYSE` or `NASDAQ`. It is `Unknown` when the exchange is not known.
 	Exchange *string `json:"exchange,omitempty"`
-	// Name: Company name
+	// Name: Company or ETF name.
 	Name string `json:"name"`
-	// Sector: Industry sector
+	// Sector: Sector of the company.
 	Sector *string `json:"sector,omitempty"`
-	// Summary: Last-7-days X summary for this asset
+	// Summary: X/Twitter activity of the last 7 UTC days.
 	Summary XSearchSummary `json:"summary"`
-	// Ticker: Stock ticker symbol
+	// Ticker: Ticker of the stock or ETF.
 	Ticker string `json:"ticker"`
-	// Type: Asset type (Stock, ETF, etc.)
+	// Type: Asset type, such as `Stock` or `ETF`. It defaults to `Stock`.
 	Type *string `json:"type,omitempty"`
 }
 
-// XSearchSummary: Compact last-7-days summary attached to X search results.
+// XSearchSummary: X/Twitter activity of a search match in the last 7 UTC days.
 type XSearchSummary struct {
-	// BuzzScore: Buzz score over the last 7 UTC calendar days
+	// BuzzScore: Buzz Score from 0 to 100. It measures attention, not sentiment. See Buzz Score in the API description.
 	BuzzScore *float64 `json:"buzz_score"`
-	// Mentions: Tweet mentions in the last 7 UTC calendar days
+	// Mentions: Number of tweets that mention the stock in the last 7 UTC days.
 	Mentions int64 `json:"mentions"`
-	// SentimentScore: Average sentiment score over the last 7 UTC calendar days
+	// SentimentScore: Average sentiment score of the rated mentions, from -1 bearish to +1 bullish. It is `null` without a rated mention.
 	SentimentScore *float64 `json:"sentiment_score,omitempty"`
-	// Trend: Activity momentum over the current 3 UTC days vs previous 3 UTC days using mentions, likes and author breadth; not price movement. For `from`/`to`, anchors at `to` (or now when `to` is today).
+	// Trend: Direction of activity, not of price or sentiment. See Trend in the API description.
 	Trend *string `json:"trend,omitempty"`
 }
 
-// XStatsResponse: X/Twitter service statistics.
+// XStatsResponse: Size of the X/Twitter dataset.
 type XStatsResponse struct {
-	// MentionsToday: X mention rows created since today's UTC midnight
+	// MentionsToday: Number of mentions in tweets written since 00:00 UTC today.
 	MentionsToday *int64 `json:"mentions_today,omitempty"`
-	// SupportedTickers: Number of supported stock tickers
+	// SupportedTickers: Number of tickers that X/Twitter Stocks supports.
 	SupportedTickers *int64 `json:"supported_tickers,omitempty"`
-	// TotalMentions: All-time number of stored X mentions
+	// TotalMentions: Number of X/Twitter mentions, all time.
 	TotalMentions *int64 `json:"total_mentions,omitempty"`
-	// UniqueTickers: Number of unique tickers with X mentions in the database
+	// UniqueTickers: Number of distinct tickers with stored mentions.
 	UniqueTickers *int64 `json:"unique_tickers,omitempty"`
-	// UniqueTickersToday: Unique tickers with X mentions since today's UTC midnight
+	// UniqueTickersToday: Number of distinct tickers in tweets written since 00:00 UTC today.
 	UniqueTickersToday *int64 `json:"unique_tickers_today,omitempty"`
 }
 
-// XStockDetailResponse: Detailed X/Twitter data for a single stock, in the same format as the Reddit API.
+// XStockDetailResponse: X/Twitter activity and sentiment of one stock or ETF in the period.
 type XStockDetailResponse struct {
-	// BearishPct: Percentage of bearish tweet mentions
+	// BearishPct: Percent of rated mentions labeled `negative`, the label for a sentiment score of -0.14 or less. Neutral mentions count toward the total, so `bullish_pct` and `bearish_pct` can add up to less than 100. It is `null` without a rated mention.
 	BearishPct *int64 `json:"bearish_pct,omitempty"`
-	// BullishPct: Percentage of bullish tweet mentions
+	// BullishPct: Percent of rated mentions labeled `positive`, the label for a sentiment score of +0.14 or more. Neutral mentions count toward the total, so `bullish_pct` and `bearish_pct` can add up to less than 100. It is `null` without a rated mention.
 	BullishPct *int64 `json:"bullish_pct,omitempty"`
-	// BuzzScore: Buzz score (0-100) from tweet activity, including author diversity (null if not found)
+	// BuzzScore: Buzz Score from 0 to 100. It measures attention, not sentiment. See Buzz Score in the API description. It is `null` when `found` is `false`.
 	BuzzScore *float64 `json:"buzz_score,omitempty"`
-	// CompanyName: Company name
+	// CompanyName: Company or ETF name, if known.
 	CompanyName *string `json:"company_name,omitempty"`
-	// DailyTrend: Daily mention breakdown for the selected period
+	// DailyTrend: Mentions, sentiment and Buzz Score of each UTC day in the period, newest first.
 	DailyTrend []XDailyTrendItem `json:"daily_trend,omitempty"`
-	// Found: Legacy v1 data-availability flag. `true` means this service has qualifying data for this asset/window. `false` means the asset is supported, but this service has no qualifying data for the requested window. Planned for removal in v2.
+	// Found: `true` when this platform has data for the asset in the period. It is `false` when the asset is supported but has no data in the period. For an unsupported asset, the API returns `404` with the error code `unsupported_ticker`. This field is deprecated. The v2 API drops it. Use `buzz_score` instead, which is `null` when the asset has no data in the period.
 	// Deprecated: Retained for API compatibility.
 	Found *bool `json:"found,omitempty"`
-	// Mentions: Total tweet mentions within the selected period
+	// Mentions: Number of tweets that mention the stock in the period. Replies count too, including a reply that takes the stock from its parent tweet.
 	Mentions *int64 `json:"mentions,omitempty"`
-	// NegativeCount: Deprecated. Prefer bearish_pct with mentions for public analysis; retained for v1 compatibility.
+	// NegativeCount: Number of mentions labeled `negative`. This field is deprecated. Use `bearish_pct` with `mentions` instead.
 	// Deprecated: Retained for API compatibility.
 	NegativeCount *int64 `json:"negative_count,omitempty"`
-	// NeutralCount: Deprecated. Prefer bullish_pct, bearish_pct and mentions for public analysis; retained for v1 compatibility.
+	// NeutralCount: Number of neutral mentions, including non-English replies. This field is deprecated. Use `bullish_pct`, `bearish_pct` and `mentions` instead.
 	// Deprecated: Retained for API compatibility.
 	NeutralCount *int64 `json:"neutral_count,omitempty"`
-	// PeriodDays: Analysis period in days
+	// PeriodDays: Number of days in the period.
 	PeriodDays *int64 `json:"period_days,omitempty"`
-	// PositiveCount: Deprecated. Prefer bullish_pct with mentions for public analysis; retained for v1 compatibility.
+	// PositiveCount: Number of mentions labeled `positive`. This field is deprecated. Use `bullish_pct` with `mentions` instead.
 	// Deprecated: Retained for API compatibility.
 	PositiveCount *int64 `json:"positive_count,omitempty"`
-	// SentimentScore: Average sentiment score from tweet analysis (-1 to +1)
+	// SentimentScore: Average sentiment score of the rated mentions, from -1 bearish to +1 bullish. It is `null` without a rated mention.
 	SentimentScore *float64 `json:"sentiment_score,omitempty"`
-	// Ticker: Stock ticker symbol
+	// Ticker: Ticker of the stock or ETF.
 	Ticker string `json:"ticker"`
-	// TopAuthors: Top X authors in the selected period with mentions, sentiment_score, buzz_score and deprecated count alias
+	// TopAuthors: Top 5 X/Twitter authors of the period by mentions, with their `mentions`, `sentiment_score`, `buzz_score` and the deprecated `count`.
 	TopAuthors []XTopAuthor `json:"top_authors,omitempty"`
-	// TopTweets: Top tweets from the selected period, ranked by engagement (likes + retweets)
+	// TopTweets: Top 10 tweets of the period, ranked by likes plus retweets.
 	TopTweets []XTopTweet `json:"top_tweets,omitempty"`
-	// TotalUpvotes: Total likes across all tweet mentions
+	// TotalUpvotes: Sum of the likes of the tweets.
 	TotalUpvotes *int64 `json:"total_upvotes,omitempty"`
-	// Trend: Activity momentum over the current 3 UTC days vs previous 3 UTC days using mentions, likes and author breadth; not price movement. For `from`/`to`, anchors at `to` (or now when `to` is today).
+	// Trend: Direction of activity, not of price or sentiment. See Trend in the API description.
 	Trend *string `json:"trend,omitempty"`
-	// UniqueAuthors: Exact number of distinct authors of the ticker's mentions across the selected UTC period
+	// UniqueAuthors: Number of distinct authors of the stock's tweets in the period. An author counts once in the whole period, not once per UTC day. The count is the same on `/trending`, `/stock/{ticker}` and `/compare`.
 	UniqueAuthors *int64 `json:"unique_authors,omitempty"`
-	// UniqueTweets: Number of unique tweets (distinct tweet_id)
+	// UniqueTweets: Number of distinct tweets that mention the stock in the period, counted by tweet ID.
 	UniqueTweets *int64 `json:"unique_tweets,omitempty"`
 }
 
-// XTopAuthor: X author contributor metrics for a stock detail response.
+// XTopAuthor: One of the top X/Twitter authors of tweets about the stock.
 type XTopAuthor struct {
-	// Author: Public X/Twitter username
+	// Author: Public X/Twitter user name. Treat it as personal data.
 	Author string `json:"author"`
-	// BuzzScore: Contributor-level buzz score for this author in the selected period
+	// BuzzScore: Buzz Score of the stock in this author's tweets in the period. It uses only mentions and engagement, not the other parts of the Buzz Score.
 	BuzzScore *float64 `json:"buzz_score,omitempty"`
-	// Count: Deprecated alias for mentions. Use mentions instead.
+	// Count: Deprecated copy of `mentions`. Use `mentions` instead.
 	// Deprecated: Retained for API compatibility.
 	Count int64 `json:"count"`
-	// Mentions: Tweet mentions by this author in the selected period
+	// Mentions: Number of the author's tweets that mention the stock in the period.
 	Mentions int64 `json:"mentions"`
-	// SentimentScore: Average sentiment score for this author's mentions in the selected period
+	// SentimentScore: Average sentiment score of the author's rated mentions, from -1 bearish to +1 bullish. It is `null` without a rated mention.
 	SentimentScore *float64 `json:"sentiment_score,omitempty"`
 }
 
-// XTopTweet: Top tweet mention for a stock - highest engagement tweets.
+// XTopTweet: One of the top tweets about the stock, by engagement.
 type XTopTweet struct {
-	// Author: Author username
+	// Author: Public X/Twitter user name of the tweet's author, if collected. Treat it as personal data.
 	Author *string `json:"author,omitempty"`
-	// CreatedAt: Tweet creation time (ISO 8601)
+	// CreatedAt: UTC time when the tweet was written, in ISO 8601.
 	CreatedAt *string `json:"created_at,omitempty"`
-	// Likes: Number of likes
+	// Likes: Number of likes of the tweet.
 	Likes int64 `json:"likes"`
-	// Retweets: Number of retweets
+	// Retweets: Number of retweets of the tweet.
 	Retweets int64 `json:"retweets"`
-	// SentimentLabel: Sentiment label (positive/negative/neutral)
+	// SentimentLabel: Sentiment label: `positive`, `negative` or `neutral`. It comes from the stored `sentiment_score`. A score of +0.14 or more is `positive`, -0.14 or less is `negative` and anything between is `neutral`. A mention stored under an earlier rule can keep its old label.
 	SentimentLabel *string `json:"sentiment_label,omitempty"`
-	// SentimentScore: Sentiment score (-1 to +1)
+	// SentimentScore: Sentiment score of the tweet, from -1 bearish to +1 bullish. It is `0.0` for a non-English reply.
 	SentimentScore *float64 `json:"sentiment_score,omitempty"`
-	// TextSnippet: Clean tweet paragraph around the detected ticker mention (truncated to 280 chars for this view)
+	// TextSnippet: Cleaned paragraph of the tweet around the detected ticker. In this list, the API cuts it to 280 characters.
 	TextSnippet string `json:"text_snippet"`
-	// Views: Number of views
+	// Views: Number of views of the tweet.
 	Views *int64 `json:"views,omitempty"`
 }
 
-// XTrendingCountry: Trending country with aggregated buzz metrics from X/Twitter.
+// XTrendingCountry: A country in the X/Twitter trending list, with the combined metrics of its tickers.
 type XTrendingCountry struct {
-	// BearishPct: Percentage of bearish mentions
+	// BearishPct: Percent of rated mentions labeled `negative`, the label for a sentiment score of -0.14 or less. Neutral mentions count toward the total, so `bullish_pct` and `bearish_pct` can add up to less than 100. It is `null` without a rated mention.
 	BearishPct *int64 `json:"bearish_pct,omitempty"`
-	// BullishPct: Percentage of bullish mentions
+	// BullishPct: Percent of rated mentions labeled `positive`, the label for a sentiment score of +0.14 or more. Neutral mentions count toward the total, so `bullish_pct` and `bearish_pct` can add up to less than 100. It is `null` without a rated mention.
 	BullishPct *int64 `json:"bullish_pct,omitempty"`
-	// BuzzScore: Aggregated Buzz Score (0-100) from X mentions
+	// BuzzScore: Buzz Score from 0 to 100. It measures attention, not sentiment. See Buzz Score in the API description. The API computes it like the Buzz Score of a stock, from the summed mentions per UTC day of the sector's or country's tickers.
 	BuzzScore *float64 `json:"buzz_score"`
-	// Country: Country name
+	// Country: Name of the country.
 	Country string `json:"country"`
-	// Mentions: Total tweet mentions
+	// Mentions: Number of mentions of the sector's or country's tickers in the period.
 	Mentions int64 `json:"mentions"`
-	// SentimentScore: Weighted average sentiment (-1 bearish to +1 bullish)
+	// SentimentScore: Average sentiment score of the rated mentions, from -1 bearish to +1 bullish. It is `null` without a rated mention. The API weights each ticker by its number of mentions.
 	SentimentScore *float64 `json:"sentiment_score,omitempty"`
-	// TopTickers: Top 5 tickers by mention count in this dimension
+	// TopTickers: Top 5 tickers by mentions.
 	TopTickers []string `json:"top_tickers"`
-	// TotalUpvotes: Total likes across all mentions
+	// TotalUpvotes: Sum of the likes of the tweets. A tweet counts once per ticker it mentions.
 	TotalUpvotes *int64 `json:"total_upvotes,omitempty"`
-	// Trend: Activity momentum over the current 3 UTC days vs previous 3 UTC days using mentions, likes and author breadth; not price movement. For `from`/`to`, anchors at `to` (or now when `to` is today). Values: rising, falling, stable.
+	// Trend: Direction of activity, not of price or sentiment. See Trend in the API description. Values: rising, falling, stable.
 	Trend string `json:"trend"`
-	// TrendHistory: Daily dimension buzz scores (oldest to newest). Length follows the resolved period, with a minimum of 7 values. Every slot describes only its UTC calendar day. The live final value describes today so far and can differ from period buzz_score. Closed historical windows end at `to`. Historical author breadth is rebuilt from daily author_distribution where available and may conservatively approximate exact cross-ticker author de-duplication.
+	// TrendHistory: Buzz Score of each UTC day, oldest first, ending with the `to` day. It has one value per day of the period but at least 7 values. For a period shorter than 7 days, the first values cover the days before `from`. Each value covers only its own UTC day. A day without activity is `0.0`. The last value covers today so far when the period ends today, so it can differ from `buzz_score`.
 	TrendHistory []float64 `json:"trend_history"`
-	// UniqueAuthors: Exact distinct author breadth across the selected UTC period
+	// UniqueAuthors: Number of distinct authors of the tweets in the period. An author counts once in the whole period, not once per UTC day.
 	UniqueAuthors int64 `json:"unique_authors"`
-	// UniqueTickers: Number of unique tickers mentioned
+	// UniqueTickers: Number of distinct tickers with mentions.
 	UniqueTickers int64 `json:"unique_tickers"`
 }
 
-// XTrendingSector: Trending sector with aggregated buzz metrics from X/Twitter.
+// XTrendingSector: A sector in the X/Twitter trending list, with the combined metrics of its tickers.
 type XTrendingSector struct {
-	// BearishPct: Percentage of bearish mentions
+	// BearishPct: Percent of rated mentions labeled `negative`, the label for a sentiment score of -0.14 or less. Neutral mentions count toward the total, so `bullish_pct` and `bearish_pct` can add up to less than 100. It is `null` without a rated mention.
 	BearishPct *int64 `json:"bearish_pct,omitempty"`
-	// BullishPct: Percentage of bullish mentions
+	// BullishPct: Percent of rated mentions labeled `positive`, the label for a sentiment score of +0.14 or more. Neutral mentions count toward the total, so `bullish_pct` and `bearish_pct` can add up to less than 100. It is `null` without a rated mention.
 	BullishPct *int64 `json:"bullish_pct,omitempty"`
-	// BuzzScore: Aggregated Buzz Score (0-100) from X mentions
+	// BuzzScore: Buzz Score from 0 to 100. It measures attention, not sentiment. See Buzz Score in the API description. The API computes it like the Buzz Score of a stock, from the summed mentions per UTC day of the sector's or country's tickers.
 	BuzzScore *float64 `json:"buzz_score"`
-	// Mentions: Total tweet mentions
+	// Mentions: Number of mentions of the sector's or country's tickers in the period.
 	Mentions int64 `json:"mentions"`
-	// Sector: Industry sector name
+	// Sector: Name of the sector.
 	Sector string `json:"sector"`
-	// SentimentScore: Weighted average sentiment (-1 bearish to +1 bullish)
+	// SentimentScore: Average sentiment score of the rated mentions, from -1 bearish to +1 bullish. It is `null` without a rated mention. The API weights each ticker by its number of mentions.
 	SentimentScore *float64 `json:"sentiment_score,omitempty"`
-	// TopTickers: Top 5 tickers by mention count in this dimension
+	// TopTickers: Top 5 tickers by mentions.
 	TopTickers []string `json:"top_tickers"`
-	// TotalUpvotes: Total likes across all mentions
+	// TotalUpvotes: Sum of the likes of the tweets. A tweet counts once per ticker it mentions.
 	TotalUpvotes *int64 `json:"total_upvotes,omitempty"`
-	// Trend: Activity momentum over the current 3 UTC days vs previous 3 UTC days using mentions, likes and author breadth; not price movement. For `from`/`to`, anchors at `to` (or now when `to` is today). Values: rising, falling, stable.
+	// Trend: Direction of activity, not of price or sentiment. See Trend in the API description. Values: rising, falling, stable.
 	Trend string `json:"trend"`
-	// TrendHistory: Daily dimension buzz scores (oldest to newest). Length follows the resolved period, with a minimum of 7 values. Every slot describes only its UTC calendar day. The live final value describes today so far and can differ from period buzz_score. Closed historical windows end at `to`. Historical author breadth is rebuilt from daily author_distribution where available and may conservatively approximate exact cross-ticker author de-duplication.
+	// TrendHistory: Buzz Score of each UTC day, oldest first, ending with the `to` day. It has one value per day of the period but at least 7 values. For a period shorter than 7 days, the first values cover the days before `from`. Each value covers only its own UTC day. A day without activity is `0.0`. The last value covers today so far when the period ends today, so it can differ from `buzz_score`.
 	TrendHistory []float64 `json:"trend_history"`
-	// UniqueAuthors: Exact distinct author breadth across the selected UTC period
+	// UniqueAuthors: Number of distinct authors of the tweets in the period. An author counts once in the whole period, not once per UTC day.
 	UniqueAuthors int64 `json:"unique_authors"`
-	// UniqueTickers: Number of unique tickers mentioned
+	// UniqueTickers: Number of distinct tickers with mentions.
 	UniqueTickers int64 `json:"unique_tickers"`
 }
 
-// XTrendingStock: Trending stock on X/Twitter, in the same format as the Reddit API. Metrics come from tweets and replies that mention the ticker. Author diversity rewards discussion spread across many accounts.
+// XTrendingStock: A stock or ETF in the X/Twitter trending list.
 type XTrendingStock struct {
-	// BearishPct: Percentage of bearish tweet mentions
+	// BearishPct: Percent of rated mentions labeled `negative`, the label for a sentiment score of -0.14 or less. Neutral mentions count toward the total, so `bullish_pct` and `bearish_pct` can add up to less than 100. It is `null` without a rated mention.
 	BearishPct *int64 `json:"bearish_pct,omitempty"`
-	// BullishPct: Percentage of bullish tweet mentions
+	// BullishPct: Percent of rated mentions labeled `positive`, the label for a sentiment score of +0.14 or more. Neutral mentions count toward the total, so `bullish_pct` and `bearish_pct` can add up to less than 100. It is `null` without a rated mention.
 	BullishPct *int64 `json:"bullish_pct,omitempty"`
-	// BuzzScore: Buzz score from tweet activity. Components: mentions (20), sentiment (20), quality (10), author diversity (14) and trend (-10 to +20). Asymptotic scaling caps at 100.
+	// BuzzScore: Buzz Score from 0 to 100. It measures attention, not sentiment. See Buzz Score in the API description. More distinct authors raise the score. An even spread of tweets over the authors raises it too. Without per-author tweet counts, the API uses `unique_authors`. The score is the same on `/trending`, `/stock/{ticker}` and `/compare`.
 	BuzzScore *float64 `json:"buzz_score"`
-	// CompanyName: Company name
+	// CompanyName: Company or ETF name, if known.
 	CompanyName *string `json:"company_name,omitempty"`
-	// Mentions: Number of tweets mentioning the ticker
+	// Mentions: Number of tweets that mention the stock in the period. Replies count too, including a reply that takes the stock from its parent tweet.
 	Mentions int64 `json:"mentions"`
-	// SentimentScore: Average sentiment score from tweet analysis (-1 to +1)
+	// SentimentScore: Average sentiment score of the rated mentions, from -1 bearish to +1 bullish. It is `null` without a rated mention. Non-English replies and replies whose language is unclear count as `0.0`.
 	SentimentScore *float64 `json:"sentiment_score,omitempty"`
-	// Ticker: Stock ticker symbol
+	// Ticker: Ticker of the stock or ETF.
 	Ticker string `json:"ticker"`
-	// TotalUpvotes: Total likes across all tweet mentions
+	// TotalUpvotes: Sum of the likes of the tweets.
 	TotalUpvotes *int64 `json:"total_upvotes,omitempty"`
-	// Trend: Activity momentum over the current 3 UTC days vs previous 3 UTC days, not price movement. Values: rising, falling, stable.
+	// Trend: Direction of activity, not of price or sentiment. See Trend in the API description. Values: rising, falling, stable.
 	Trend string `json:"trend"`
-	// TrendHistory: Daily buzz scores (oldest→newest). Length follows the resolved period, with a minimum of 7 values. For live windows, the final value is the current live buzz_score; closed historical windows end at `to`.
+	// TrendHistory: Buzz Score of each UTC day, oldest first, ending with the `to` day. It has one value per day of the period but at least 7 values. For a period shorter than 7 days, the first values cover the days before `from`. Each value covers only its own UTC day. A day without activity is `0.0`. The last value covers today so far when the period ends today, so it can differ from `buzz_score`. A day's value equals its `buzz_score` in `daily_trend` of `/stock/{ticker}` once the API stores that day's score.
 	TrendHistory []float64 `json:"trend_history,omitempty"`
-	// UniqueAuthors: Exact number of distinct authors of the ticker's mentions across the selected UTC period
+	// UniqueAuthors: Number of distinct authors of the stock's tweets in the period. An author counts once in the whole period, not once per UTC day. The count is the same on `/trending`, `/stock/{ticker}` and `/compare`.
 	UniqueAuthors *int64 `json:"unique_authors,omitempty"`
-	// UniqueTweets: Number of unique tweets mentioning this ticker (distinct tweet_id)
+	// UniqueTweets: Number of distinct tweets that mention the stock in the period, counted by tweet ID.
 	UniqueTweets *int64 `json:"unique_tweets,omitempty"`
 }

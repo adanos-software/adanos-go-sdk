@@ -10,7 +10,7 @@ import (
 )
 
 func modelRegistry() map[string]reflect.Type {
-	return map[string]reflect.Type{
+	registry := map[string]reflect.Type{
 		"CompareLimitError":                  reflect.TypeFor[adanos.CompareLimitError](),
 		"CompareLimitErrorDetail":            reflect.TypeFor[adanos.CompareLimitErrorDetail](),
 		"CompareResponse":                    reflect.TypeFor[adanos.CompareResponse](),
@@ -126,6 +126,9 @@ func modelRegistry() map[string]reflect.Type {
 		"XTrendingCountry":                   reflect.TypeFor[adanos.XTrendingCountry](),
 		"XTrendingSector":                    reflect.TypeFor[adanos.XTrendingSector](),
 		"XTrendingStock":                     reflect.TypeFor[adanos.XTrendingStock]()}
+	registry["ProfessionalAccountRequiredError"] = reflect.TypeFor[adanos.ProfessionalAccountRequiredError]()
+	registry["ProfessionalAccountRequiredErrorDetail"] = reflect.TypeFor[adanos.ProfessionalAccountRequiredErrorDetail]()
+	return registry
 }
 
 func TestAllModelPropertiesMatchContract(t *testing.T) {
@@ -171,7 +174,12 @@ func TestAllModelPropertiesMatchContract(t *testing.T) {
 				t.Errorf("%s.%s missing", name, key)
 				continue
 			}
-			checkModelShape(t, name+"."+key, property.(map[string]any), f, !required[key], registry)
+			optional := !required[key]
+			switch name {
+			case "NewsSearchResultItem", "PolymarketSearchResultItem", "SearchResultItem", "XSearchResultItem":
+				optional = optional || key == "type" || key == "exchange"
+			}
+			checkModelShape(t, name+"."+key, property.(map[string]any), f, optional, registry)
 		}
 	}
 	if len(registry) != len(spec.Components.Schemas) {

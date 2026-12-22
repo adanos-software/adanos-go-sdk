@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+## 1.2.0 - 2026-12-22
+
+- Regenerate models from API 1.58.2, including the News and Polymarket stock detail `Type` field.
+- Cover country-qualified listings and canonical ticker responses on API 1.58.2.
+
 ## 1.1.0 - 2026-12-06
 
 - Add daily subreddit history for Reddit Stocks and Reddit Crypto. Cover all 55 operations in API 1.57.0.
