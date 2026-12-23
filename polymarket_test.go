@@ -86,3 +86,29 @@ func TestPolymarketGraphErrors(t *testing.T) {
 		})
 	}
 }
+
+func TestStockDetailListingAliases(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/news/stocks/v1/stock/PHG.US":
+			io.WriteString(w, `{"ticker":"PHIA","found":true,"type":"stock"}`)
+		case "/polymarket/stocks/v1/stock/SPY.US":
+			io.WriteString(w, `{"ticker":"SPY","found":true,"type":"etf"}`)
+		default:
+			t.Errorf("unexpected path %s", r.URL.Path)
+			w.WriteHeader(http.StatusNotFound)
+		}
+	}))
+	defer srv.Close()
+	client := newTestClient(t, adanos.Config{BaseURL: srv.URL})
+	news, err := client.News().Stock(context.Background(), "PHG.US", nil)
+	if err != nil || news.Ticker != "PHIA" || news.Type != "stock" {
+		t.Fatalf("news detail %v error %v", news, err)
+	}
+	poly, err := client.Polymarket().Stock(context.Background(), "SPY.US", nil)
+	if err != nil || poly.Ticker != "SPY" || poly.Type != "etf" {
+		t.Fatalf("polymarket detail %v error %v", poly, err)
+	}
+	receipt(t, map[string]string{"news": "PHG.US", "polymarket": "SPY.US"},
+		map[string]any{"news": news, "polymarket": poly})
+}

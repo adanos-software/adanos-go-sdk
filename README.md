@@ -1,13 +1,13 @@
 # Adanos Go SDK
 
-Go client for the [Adanos Market Sentiment API](https://api.adanos.com/docs), generated from API **1.57.0**.
-Version **1.1.0** covers all 55 operations and 115 schemas exposed by the API contract.
+Go client for the [Adanos Market Sentiment API](https://api.adanos.com/docs), generated from API **1.58.2**.
+Version **1.2.0** covers all 55 operations and 117 schemas exposed by the API contract.
 The SDK requires Go 1.26 or newer and uses only the Go standard library.
 
 ## Install
 
 ```sh
-go get github.com/adanos-software/adanos-go-sdk@v1.1.0
+go get github.com/adanos-software/adanos-go-sdk@v1.2.0
 ```
 
 ## Get stock sentiment
@@ -179,6 +179,10 @@ stocks, err := client.Reddit().TrendingSubredditTickers(ctx, &adanos.SubredditTr
 // Use client.Crypto().TrendingSubredditTokens with the same option type for crypto.
 ```
 
+## API 1.58.2 compatibility
+
+News and Polymarket accept country-qualified listing symbols such as `SAP.DE` on detail, compare, and search. Use the canonical key in the response's `ticker` field for follow-up requests. Stock detail also returns `type` (`stock` or `etf`). Find replacement keys for retired suffixes with search. See the [country suffix list](https://adanos.com/ticker-database/country-suffixes/).
+
 ## API 1.57.0 behavior
 
 API 1.57.0 reports Buzz independently of sentiment. Compare Buzz within the same API version. Stored daily values can still use the earlier formula. Trending without qualifying rows returns an empty list. A null sentiment score or share means the API has no rating for that result. News can also return null scores and labels for individual mentions. Health counters can be null. X exposes `unique_authors` on trending, detail and compare. On Reddit Crypto `/market-sentiment`, read `active_symbols` for the number of active symbols. The deprecated `active_tickers` alias stays in the response with the same value.
@@ -200,6 +204,7 @@ It sorts schemas and fields and fails on unsupported shapes or naming collisions
 The snapshot replaces the concrete key example at `/components/securitySchemes/ApiKeyAuth/description`
 with `ADANOS_API_KEY`. The metadata records the original `source_sha256`, the stored `sha256`,
 and that transformation. All paths and response schemas remain identical to the source contract.
+The Go search models keep pointer fields for `type` and `exchange` so clients can still decode older API responses.
 Tests send every operation to an isolated HTTP server and audit every generated model property.
 Set `ADANOS_TEST_ARTIFACT_DIR` to retain per-test JSON receipts. Without it, receipts go to
 `adanos-go-sdk-tests` under the operating system's temporary directory.

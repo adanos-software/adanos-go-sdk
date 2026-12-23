@@ -29,9 +29,9 @@ type schema struct {
 }
 
 type source struct {
-	APIVersion   string `json:"api_version"`
-	SourceCommit string `json:"source_commit"`
-	SHA256       string `json:"sha256"`
+	APIVersion           string                     `json:"api_version"`
+	LegacyOptionalFields map[string]map[string]bool `json:"legacy_optional_fields"`
+	SHA256               string                     `json:"sha256"`
 }
 
 type generator struct{ schemas map[string]schema }
@@ -105,7 +105,8 @@ func generate() error {
 			}
 			used[field] = key
 			property := s.Properties[key]
-			typ, err := g.goType(property, !required[key], name+"."+key)
+			optional := !required[key] || lock.LegacyOptionalFields[name][key]
+			typ, err := g.goType(property, optional, name+"."+key)
 			if err != nil {
 				return err
 			}
@@ -123,7 +124,7 @@ func generate() error {
 				fmt.Fprintln(&out, "// Deprecated: Retained for API compatibility.")
 			}
 			tag := key
-			if !required[key] {
+			if optional {
 				tag += ",omitempty"
 			}
 			fmt.Fprintf(&out, "%s %s `json:%q`\n", field, typ, tag)
