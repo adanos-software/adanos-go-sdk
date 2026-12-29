@@ -1,4 +1,4 @@
-// Code generated from API 1.58.2, SHA-256 ad7ba0af9d894ca19d8f3b0297f24109598921de9bcba92abc154002bf8b70df; DO NOT EDIT.
+// Code generated from API 1.60.1, SHA-256 1d10ec4ef53b4001917d1ed659df47cc4ad2fca92523916289edfa8463280230; DO NOT EDIT.
 
 package adanos
 
@@ -44,7 +44,7 @@ type CompareStockItem struct {
 	Mentions int64 `json:"mentions"`
 	// SentimentScore: Average sentiment score of the rated mentions, from -1 bearish to +1 bullish. It is `null` without a rated mention.
 	SentimentScore *float64 `json:"sentiment_score,omitempty"`
-	// SubredditCount: Number of subreddits with mentions in the period.
+	// SubredditCount: Number of distinct subreddits with mentions in the period. Each subreddit counts once across all days.
 	SubredditCount int64 `json:"subreddit_count"`
 	// Ticker: Ticker of the stock or ETF.
 	Ticker string `json:"ticker"`
@@ -80,7 +80,7 @@ type CryptoCompareTokenItem struct {
 	Name *string `json:"name,omitempty"`
 	// SentimentScore: Average sentiment score of the rated mentions, from -1 bearish to +1 bullish. It is `null` without a rated mention.
 	SentimentScore *float64 `json:"sentiment_score,omitempty"`
-	// SubredditCount: Number of subreddits with mentions.
+	// SubredditCount: Number of distinct subreddits with mentions in the period. Each subreddit counts once across all days.
 	SubredditCount int64 `json:"subreddit_count"`
 	// Symbol: Crypto symbol, such as `BTC`.
 	Symbol string `json:"symbol"`
@@ -142,7 +142,7 @@ type CryptoMarketSentimentDriver struct {
 
 // CryptoMarketSentimentResponse: Reddit Crypto market sentiment across all tracked tokens.
 type CryptoMarketSentimentResponse struct {
-	// ActiveSymbols: Number of tokens with mentions in the period. It replaces the deprecated `active_tickers`, which has the same value.
+	// ActiveSymbols: Number of distinct tokens with at least one mention across the whole period. It replaces the deprecated `active_tickers`, which has the same value.
 	ActiveSymbols int64 `json:"active_symbols"`
 	// ActiveTickers: Deprecated copy of `active_symbols`. Use `active_symbols` instead.
 	// Deprecated: Retained for API compatibility.
@@ -151,7 +151,7 @@ type CryptoMarketSentimentResponse struct {
 	BearishPct *int64 `json:"bearish_pct"`
 	// BullishPct: Percent of rated mentions labeled `positive`, the label for a sentiment score of +0.14 or more. Neutral mentions count toward the total, so `bullish_pct` and `bearish_pct` can add up to less than 100. It is `null` without a rated mention.
 	BullishPct *int64 `json:"bullish_pct"`
-	// BuzzScore: Buzz Score of all crypto discussion on Reddit in the period, measured against the platform's activity in the 90 UTC days before the period's last day. About 50 is normal, 65 is high and 80 or more is unusually high. The weights are volume 45%, breadth 25%, engagement 15% and change 15%. Change compares the period with the equally long period before it. The volume part counts weighted mentions. Breadth grows with the number of active tokens and the subreddit spread. Engagement is upvotes per weighted mention. Sentiment does not change the score. For a period with volume, the baseline is a set of windows as long as the period. One window ends on each of these 90 days. Only full windows count. If fewer than 7 of these windows have volume, the API instead computes the score like the Buzz Score of a stock, from the platform's totals. That score includes the subreddit spread.
+	// BuzzScore: Buzz Score of all crypto discussion on Reddit in the period, measured against the platform's activity in the 90 UTC days before the period's last day. About 50 is normal, 65 is high and 80 or more is unusually high. The weights are volume 45%, breadth 25%, engagement 15% and change 15%. Change compares the period with the equally long period before it. The volume part counts weighted mentions. Breadth grows with the number of active tokens and the subreddit spread. Engagement is upvotes per weighted mention. When the period ends today, the rest of the day counts like that of a usual day: the median workday of the 28 days before, or on Saturday and Sunday the median weekend day. Sentiment does not change the score. For a period with volume, the baseline is a set of windows as long as the period. One window ends on each of these 90 days. Only full windows count. If the platform's data is too short for 7 full windows, the score covers the longest period with the same last day that has them, if that period and its 7 windows have volume. All other fields cover the whole period. If fewer than 7 of these windows have volume, the API instead computes the score like the Buzz Score of a stock, from the platform's totals. That score includes the subreddit spread.
 	BuzzScore *float64 `json:"buzz_score"`
 	// Drivers: Top 5 tokens of this platform's `/trending` in the period, with the same `buzz_score`, `mentions` and `sentiment_score`. The list is shorter when fewer tokens have activity.
 	Drivers []CryptoMarketSentimentDriver `json:"drivers,omitempty"`
@@ -168,13 +168,13 @@ type CryptoMarketSentimentResponse struct {
 	PositiveCount int64 `json:"positive_count"`
 	// SentimentScore: Average sentiment score of all rated mentions in the period, from -1 bearish to +1 bullish. It is `null` without a rated mention.
 	SentimentScore *float64 `json:"sentiment_score,omitempty"`
-	// SubredditCount: Number of subreddits with mentions in the period.
+	// SubredditCount: Number of distinct subreddits with mentions in the period. Each subreddit counts once across all days.
 	SubredditCount int64 `json:"subreddit_count"`
 	// TotalUpvotes: Sum of the Reddit scores of the mentions in the period, upvotes minus downvotes.
 	TotalUpvotes int64 `json:"total_upvotes"`
 	// Trend: Direction of activity, not of price or sentiment. See Trend in the API description.
 	Trend *string `json:"trend,omitempty"`
-	// TrendHistory: Market Buzz Score of each UTC day, oldest first, ending with the `to` day. Each value measures its day against the 90 UTC days before that day, so it does not change with the period. It has one value per day of the period but at least 7 values. For a period shorter than 7 days, the first values cover the days before `from`. The last value covers today so far when the period ends today.
+	// TrendHistory: Market Buzz Score of each UTC day, oldest first, ending with the `to` day. Each value measures its day against the 90 UTC days before that day, so it does not change with the period. It has one value per day of the period but at least 7 values; for a period without activity it can be empty. For a period shorter than 7 days, the first values cover the days before `from`. The last value covers today so far when the period ends today, and counts the rest of the day as usual.
 	TrendHistory []float64 `json:"trend_history,omitempty"`
 	// UniquePosts: Number of distinct Reddit posts in the period. A post and its comments count once in the whole period, not once per UTC day.
 	UniquePosts int64 `json:"unique_posts"`
@@ -359,13 +359,13 @@ type CryptoTokenSentiment struct {
 	PositiveCount *int64 `json:"positive_count,omitempty"`
 	// SentimentScore: Average sentiment score of the rated mentions, from -1 bearish to +1 bullish. It is `null` without a rated mention.
 	SentimentScore *float64 `json:"sentiment_score,omitempty"`
-	// SubredditCount: Number of subreddits with mentions.
+	// SubredditCount: Number of distinct subreddits with mentions in the period. Each subreddit counts once across all days.
 	SubredditCount *int64 `json:"subreddit_count,omitempty"`
 	// Symbol: Crypto symbol, such as `BTC`.
 	Symbol string `json:"symbol"`
 	// TopMentions: Top 10 explicit mentions in the period, ranked by upvotes, then recency. Inherited thread-context mentions are left out.
 	TopMentions []CryptoTopMention `json:"top_mentions,omitempty"`
-	// TopSubreddits: Top 5 subreddits by mentions, inherited thread-context mentions included.
+	// TopSubreddits: Top 5 subreddits by mentions across the period, inherited thread-context mentions included. Each day counts the same mentions as the total. Ties are alphabetical. Mentions without a subreddit count under `unknown`, together with mentions in r/unknown. If only counts are available for part of a subreddit's history, its scores are `null`.
 	TopSubreddits []CryptoSubredditCount `json:"top_subreddits,omitempty"`
 	// TotalUpvotes: Sum of the Reddit scores of the mentions, upvotes minus downvotes. It is negative when downvotes outnumber upvotes.
 	TotalUpvotes *int64 `json:"total_upvotes,omitempty"`
@@ -405,7 +405,7 @@ type CryptoTrendingToken struct {
 	Name *string `json:"name,omitempty"`
 	// SentimentScore: Average sentiment score of the rated mentions, from -1 bearish to +1 bullish. It is `null` without a rated mention.
 	SentimentScore *float64 `json:"sentiment_score"`
-	// SubredditCount: Number of subreddits with mentions.
+	// SubredditCount: Number of distinct subreddits with mentions in the period. Each subreddit counts once across all days.
 	SubredditCount int64 `json:"subreddit_count"`
 	// Symbol: Crypto symbol, such as `BTC`.
 	Symbol string `json:"symbol"`
@@ -589,7 +589,7 @@ type NewsMarketSentimentResponse struct {
 	BearishPct *int64 `json:"bearish_pct"`
 	// BullishPct: Percent of rated mentions labeled `positive`, the label for a sentiment score of +0.14 or more. Neutral mentions count toward the total, so `bullish_pct` and `bearish_pct` can add up to less than 100. It is `null` without a rated mention.
 	BullishPct *int64 `json:"bullish_pct"`
-	// BuzzScore: Buzz Score of all stock coverage in the news in the period, measured against the platform's activity in the 90 UTC days before the period's last day. About 50 is normal, 65 is high and 80 or more is unusually high. The weights are volume 45%, breadth 25%, engagement 15% and change 15%. Change compares the period with the equally long period before it. News has no engagement, so the API drops that part and scales the other weights to 100. Volume, breadth and change weigh 45/85, 25/85 and 15/85, about 53%, 29% and 18%. The volume part counts mentions. Breadth grows with the number of active tickers and the source spread. The source spread counts only in breadth, with no separate multiplier. Sentiment does not change the score. For a period with volume, the baseline is a set of windows as long as the period. One window ends on each of these 90 days. Only full windows count. If fewer than 7 of these windows have volume, the API instead computes the score like the Buzz Score of a stock, from the platform's totals. That score includes the source spread.
+	// BuzzScore: Buzz Score of all stock coverage in the news in the period, measured against the platform's activity in the 90 UTC days before the period's last day. About 50 is normal, 65 is high and 80 or more is unusually high. The weights are volume 45%, breadth 25%, engagement 15% and change 15%. Change compares the period with the equally long period before it. News has no engagement, so the API drops that part and scales the other weights to 100. Volume, breadth and change weigh 45/85, 25/85 and 15/85, about 53%, 29% and 18%. The volume part counts mentions. Breadth grows with the number of active tickers and the source spread. The source spread counts only in breadth, with no separate multiplier. When the period ends today, the rest of the day counts like that of a usual day: the median workday of the 28 days before, or on Saturday and Sunday the median weekend day. Sentiment does not change the score. For a period with volume, the baseline is a set of windows as long as the period. One window ends on each of these 90 days. Only full windows count. If the platform's data is too short for 7 full windows, the score covers the longest period with the same last day that has them, if that period and its 7 windows have volume. All other fields cover the whole period. If fewer than 7 of these windows have volume, the API instead computes the score like the Buzz Score of a stock, from the platform's totals. That score includes the source spread.
 	BuzzScore *float64 `json:"buzz_score"`
 	// Drivers: Top 5 stocks of this platform's `/trending` in the period, with the same `buzz_score`, `mentions` and `sentiment_score`. The list is shorter when fewer stocks have activity.
 	Drivers []NewsMarketSentimentDriver `json:"drivers,omitempty"`
@@ -610,7 +610,7 @@ type NewsMarketSentimentResponse struct {
 	SourceCount int64 `json:"source_count"`
 	// Trend: Direction of activity, not of price or sentiment. See Trend in the API description.
 	Trend *string `json:"trend,omitempty"`
-	// TrendHistory: Market Buzz Score of each UTC day, oldest first, ending with the `to` day. Each value measures its day against the 90 UTC days before that day, so it does not change with the period. It has one value per day of the period but at least 7 values. For a period shorter than 7 days, the first values cover the days before `from`. The last value covers today so far when the period ends today.
+	// TrendHistory: Market Buzz Score of each UTC day, oldest first, ending with the `to` day. Each value measures its day against the 90 UTC days before that day, so it does not change with the period. It has one value per day of the period but at least 7 values; for a period without activity it can be empty. For a period shorter than 7 days, the first values cover the days before `from`. The last value covers today so far when the period ends today, and counts the rest of the day as usual.
 	TrendHistory []float64 `json:"trend_history,omitempty"`
 	// UniqueArticles: Number of distinct articles in the period. Each article counts once in the whole period, even when it names several stocks.
 	UniqueArticles int64 `json:"unique_articles"`
@@ -893,7 +893,7 @@ type PolymarketCompareStockItem struct {
 	Trend *string `json:"trend,omitempty"`
 	// TrendHistory: Buzz Score of each UTC day, oldest first, ending with the `to` day. It is empty when the stock has no trades and no price signal in the period. Otherwise it has one value per day of the period but at least 7 values. For a period shorter than 7 days, the first values cover the days before `from`. Each value covers only its own UTC day. A day without activity is `0.0`. The last value covers today so far when the period ends today, so it can differ from `buzz_score`.
 	TrendHistory []float64 `json:"trend_history,omitempty"`
-	// UniqueTraders: Number of distinct wallets that traded the stock's markets in the period. A wallet counts once in the whole period, not once per UTC day. The count includes the proxy wallet of each observed trade and each maker wallet that a trade names. It is `null` when the stored wallet-level trades do not cover the whole period. It is not a complete count of all traders in these markets.
+	// UniqueTraders: Number of distinct wallets that traded the stock's markets in the period. A wallet counts once in the whole period, not once per UTC day. The count includes the proxy wallet of each observed trade and each maker wallet that a trade names. Until yesterday's daily update finishes, the count uses yesterday's trades for stocks without a daily total. It is `null` when the stored wallet-level trades do not cover the whole period. It is not a complete count of all traders in these markets.
 	UniqueTraders *int64 `json:"unique_traders,omitempty"`
 }
 
@@ -945,13 +945,13 @@ type PolymarketMarketSentimentDriver struct {
 
 // PolymarketMarketSentimentResponse: Polymarket market sentiment across all tracked stocks.
 type PolymarketMarketSentimentResponse struct {
-	// ActiveTickers: Number of tickers with market activity in the period.
+	// ActiveTickers: Number of distinct stocks with a trade or an open market in the period. An open market counts even without a trade or a known price direction.
 	ActiveTickers int64 `json:"active_tickers"`
 	// BearishPct: Percent of the classified market observations that are bearish. Each market counts once for every UTC day it is observed, so one market can count on several days. The API classifies each observation as bullish, bearish or neutral from the market price and from whether YES is bullish or bearish for the stock. An observation without a known direction or price counts as neutral.
 	BearishPct int64 `json:"bearish_pct"`
 	// BullishPct: Percent of the classified market observations that are bullish. Each market counts once for every UTC day it is observed, so one market can count on several days. The API classifies each observation as bullish, bearish or neutral from the market price and from whether YES is bullish or bearish for the stock. An observation without a known direction or price counts as neutral.
 	BullishPct int64 `json:"bullish_pct"`
-	// BuzzScore: Buzz Score of all stock trading on Polymarket in the period, measured against the platform's activity in the 90 UTC days before the period's last day. About 50 is normal, 65 is high and 80 or more is unusually high. The weights are volume 45%, breadth 25%, engagement 15% and change 15%. Change compares the period with the equally long period before it. The volume part counts trades, not trading volume. Breadth grows with the number of active tickers and markets. Engagement is liquidity per trade. Sentiment does not change the score. For a period with volume, the baseline is a set of windows as long as the period. One window ends on each of these 90 days. Only full windows count. If fewer than 7 of these windows have volume, the API instead computes the score like the Buzz Score of a stock, from the platform's totals. That score uses trades, trading volume, traders, markets, liquidity and momentum.
+	// BuzzScore: Buzz Score of all stock trading on Polymarket in the period, measured against the platform's activity in the 90 UTC days before the period's last day. About 50 is normal, 65 is high and 80 or more is unusually high. The weights are volume 45%, breadth 25%, engagement 15% and change 15%. Change compares the period with the equally long period before it. The volume part counts trades, not trading volume. Breadth grows with the number of active tickers and markets. Engagement is liquidity per trade. When the period ends today, the rest of the day counts like that of a usual day: the median workday of the 28 days before, or on Saturday and Sunday the median weekend day. Sentiment does not change the score. For a period with volume, the baseline is a set of windows as long as the period. One window ends on each of these 90 days. Only full windows count. If the platform's data is too short for 7 full windows, the score covers the longest period with the same last day that has them, if that period and its 7 windows have volume. All other fields cover the whole period. If fewer than 7 of these windows have volume, the API instead computes the score like the Buzz Score of a stock, from the platform's totals. That score uses trades, trading volume, traders, markets, liquidity and momentum.
 	BuzzScore *float64 `json:"buzz_score"`
 	// CurrentMarketCount: Number of open markets in the snapshots of the period's last UTC day, summed over all stocks. For a period that ends today, it is today's count so far. When the API calculates the sum from ticker data, it can leave out stocks without trades or directional evidence. A market is open when Polymarket marks it active and not closed and its `end_date` has not passed.
 	CurrentMarketCount int64 `json:"current_market_count"`
@@ -976,9 +976,9 @@ type PolymarketMarketSentimentResponse struct {
 	TradeCount int64 `json:"trade_count"`
 	// Trend: Direction of activity, not of price or sentiment. See Trend in the API description. It is `null` when the period has no measurable Polymarket activity.
 	Trend *string `json:"trend,omitempty"`
-	// TrendHistory: Market Buzz Score of each UTC day, oldest first, ending with the `to` day. Each value measures its day against the 90 UTC days before that day, so it does not change with the period. It has one value per day of the period but at least 7 values. For a period shorter than 7 days, the first values cover the days before `from`. The last value covers today so far when the period ends today.
+	// TrendHistory: Market Buzz Score of each UTC day, oldest first, ending with the `to` day. Each value measures its day against the 90 UTC days before that day, so it does not change with the period. It has one value per day of the period but at least 7 values; for a period without activity it can be empty. For a period shorter than 7 days, the first values cover the days before `from`. The last value covers today so far when the period ends today, and counts the rest of the day as usual.
 	TrendHistory []float64 `json:"trend_history,omitempty"`
-	// UniqueTraders: Number of distinct wallets that traded the markets of any stock in the period. A wallet counts once in the whole period, not once per UTC day or per stock. The count includes the proxy wallet of each observed trade and each maker wallet that a trade names. It is `null` when the stored wallet-level trades do not cover the whole period.
+	// UniqueTraders: Number of distinct wallets that traded the markets of any stock in the period. A wallet counts once in the whole period, not once per UTC day or per stock. The count includes the proxy wallet of each observed trade and each maker wallet that a trade names. Until yesterday's daily update finishes, the count uses yesterday's trades for stocks without a daily total. It is `null` when the stored wallet-level trades do not cover the whole period.
 	UniqueTraders *int64 `json:"unique_traders,omitempty"`
 }
 
@@ -1184,7 +1184,7 @@ type PolymarketStockDetailResponse struct {
 	Trend *string `json:"trend,omitempty"`
 	// Type: Type of the asset the key names: `stock` for a company or `etf` for an ETF. The `type` filter of `/trending` uses these values too. Every response of this endpoint has this field. The key itself never shows the type. Values: stock, etf.
 	Type string `json:"type"`
-	// UniqueTraders: Number of distinct wallets that traded the stock's markets in the period. A wallet counts once in the whole period, not once per UTC day. The count includes the proxy wallet of each observed trade and each maker wallet that a trade names. It is `null` when the stored wallet-level trades do not cover the whole period. It is not a complete count of all traders in these markets.
+	// UniqueTraders: Number of distinct wallets that traded the stock's markets in the period. A wallet counts once in the whole period, not once per UTC day. The count includes the proxy wallet of each observed trade and each maker wallet that a trade names. Until yesterday's daily update finishes, the count uses yesterday's trades for stocks without a daily total. It is `null` when the stored wallet-level trades do not cover the whole period. It is not a complete count of all traders in these markets.
 	UniqueTraders *int64 `json:"unique_traders,omitempty"`
 }
 
@@ -1236,9 +1236,9 @@ type PolymarketTopMention struct {
 
 // PolymarketTrendingCountry: A country in the Polymarket trending list.
 type PolymarketTrendingCountry struct {
-	// BearishPct: Percent of the classified market observations that are bearish. Each market counts once for every UTC day it is observed, so one market can count on several days. The API classifies each observation as bullish, bearish or neutral from the market price and from whether YES is bullish or bearish for the stock. An observation without a known direction or price counts as neutral.
+	// BearishPct: Percent of the classified market observations that are bearish. Each market counts once for every UTC day it is observed, so one market can count on several days. The API classifies each observation as bullish, bearish or neutral from the market price and from whether YES is bullish or bearish for the stock. An observation without a known direction or price counts as neutral. Exact half percentage points round to the nearest even integer.
 	BearishPct int64 `json:"bearish_pct"`
-	// BullishPct: Percent of the classified market observations that are bullish. Each market counts once for every UTC day it is observed, so one market can count on several days. The API classifies each observation as bullish, bearish or neutral from the market price and from whether YES is bullish or bearish for the stock. An observation without a known direction or price counts as neutral.
+	// BullishPct: Percent of the classified market observations that are bullish. Each market counts once for every UTC day it is observed, so one market can count on several days. The API classifies each observation as bullish, bearish or neutral from the market price and from whether YES is bullish or bearish for the stock. An observation without a known direction or price counts as neutral. Exact half percentage points round to the nearest even integer.
 	BullishPct int64 `json:"bullish_pct"`
 	// BuzzScore: Buzz Score from 0 to 100. It measures attention, not sentiment. See Buzz Score in the API description. It uses the trades, volume, traders, markets, liquidity and momentum of the sector's or country's tickers.
 	BuzzScore *float64 `json:"buzz_score"`
@@ -1262,15 +1262,15 @@ type PolymarketTrendingCountry struct {
 	TrendHistory []float64 `json:"trend_history"`
 	// UniqueTickers: Number of distinct tickers of the sector or country with Polymarket data in the period.
 	UniqueTickers int64 `json:"unique_tickers"`
-	// UniqueTraders: Number of distinct wallets that traded the markets of the sector's or country's tickers in the period. A wallet counts once in the whole period, not once per UTC day or per ticker. The count includes the proxy wallet of each observed trade and each maker wallet that a trade names. It is `null` when the stored wallet-level trades do not cover the whole period.
+	// UniqueTraders: Number of distinct wallets that traded the markets of the sector's or country's tickers in the period. A wallet counts once in the whole period, not once per UTC day or per ticker. The count includes the proxy wallet of each observed trade and each maker wallet that a trade names. Until yesterday's daily update finishes, the count uses yesterday's trades for stocks without a daily total. It is `null` when the stored wallet-level trades do not cover the whole period.
 	UniqueTraders *int64 `json:"unique_traders,omitempty"`
 }
 
 // PolymarketTrendingSector: A sector in the Polymarket trending list.
 type PolymarketTrendingSector struct {
-	// BearishPct: Percent of the classified market observations that are bearish. Each market counts once for every UTC day it is observed, so one market can count on several days. The API classifies each observation as bullish, bearish or neutral from the market price and from whether YES is bullish or bearish for the stock. An observation without a known direction or price counts as neutral.
+	// BearishPct: Percent of the classified market observations that are bearish. Each market counts once for every UTC day it is observed, so one market can count on several days. The API classifies each observation as bullish, bearish or neutral from the market price and from whether YES is bullish or bearish for the stock. An observation without a known direction or price counts as neutral. Exact half percentage points round to the nearest even integer.
 	BearishPct int64 `json:"bearish_pct"`
-	// BullishPct: Percent of the classified market observations that are bullish. Each market counts once for every UTC day it is observed, so one market can count on several days. The API classifies each observation as bullish, bearish or neutral from the market price and from whether YES is bullish or bearish for the stock. An observation without a known direction or price counts as neutral.
+	// BullishPct: Percent of the classified market observations that are bullish. Each market counts once for every UTC day it is observed, so one market can count on several days. The API classifies each observation as bullish, bearish or neutral from the market price and from whether YES is bullish or bearish for the stock. An observation without a known direction or price counts as neutral. Exact half percentage points round to the nearest even integer.
 	BullishPct int64 `json:"bullish_pct"`
 	// BuzzScore: Buzz Score from 0 to 100. It measures attention, not sentiment. See Buzz Score in the API description. It uses the trades, volume, traders, markets, liquidity and momentum of the sector's or country's tickers.
 	BuzzScore *float64 `json:"buzz_score"`
@@ -1294,7 +1294,7 @@ type PolymarketTrendingSector struct {
 	TrendHistory []float64 `json:"trend_history"`
 	// UniqueTickers: Number of distinct tickers of the sector or country with Polymarket data in the period.
 	UniqueTickers int64 `json:"unique_tickers"`
-	// UniqueTraders: Number of distinct wallets that traded the markets of the sector's or country's tickers in the period. A wallet counts once in the whole period, not once per UTC day or per ticker. The count includes the proxy wallet of each observed trade and each maker wallet that a trade names. It is `null` when the stored wallet-level trades do not cover the whole period.
+	// UniqueTraders: Number of distinct wallets that traded the markets of the sector's or country's tickers in the period. A wallet counts once in the whole period, not once per UTC day or per ticker. The count includes the proxy wallet of each observed trade and each maker wallet that a trade names. Until yesterday's daily update finishes, the count uses yesterday's trades for stocks without a daily total. It is `null` when the stored wallet-level trades do not cover the whole period.
 	UniqueTraders *int64 `json:"unique_traders,omitempty"`
 }
 
@@ -1324,7 +1324,7 @@ type PolymarketTrendingStock struct {
 	Trend string `json:"trend"`
 	// TrendHistory: Buzz Score of each UTC day, oldest first, ending with the `to` day. It has one value per day of the period but at least 7 values. For a period shorter than 7 days, the first values cover the days before `from`. Each value covers only its own UTC day. A day without activity is `0.0`. The last value covers today so far when the period ends today, so it can differ from `buzz_score`.
 	TrendHistory []float64 `json:"trend_history,omitempty"`
-	// UniqueTraders: Number of distinct wallets that traded the stock's markets in the period. A wallet counts once in the whole period, not once per UTC day. The count includes the proxy wallet of each observed trade and each maker wallet that a trade names. It is `null` when the stored wallet-level trades do not cover the whole period. It is not a complete count of all traders in these markets.
+	// UniqueTraders: Number of distinct wallets that traded the stock's markets in the period. A wallet counts once in the whole period, not once per UTC day. The count includes the proxy wallet of each observed trade and each maker wallet that a trade names. Until yesterday's daily update finishes, the count uses yesterday's trades for stocks without a daily total. It is `null` when the stored wallet-level trades do not cover the whole period. It is not a complete count of all traders in these markets.
 	UniqueTraders *int64 `json:"unique_traders,omitempty"`
 }
 
@@ -1384,13 +1384,13 @@ type RedditMarketSentimentDriver struct {
 
 // RedditMarketSentimentResponse: Reddit market sentiment across all tracked stocks.
 type RedditMarketSentimentResponse struct {
-	// ActiveTickers: Number of stock tickers with mentions in the period.
+	// ActiveTickers: Number of distinct stock tickers with at least one mention across the whole period.
 	ActiveTickers int64 `json:"active_tickers"`
 	// BearishPct: Percent of rated mentions labeled `negative`, the label for a sentiment score of -0.14 or less. Neutral mentions count toward the total, so `bullish_pct` and `bearish_pct` can add up to less than 100. It is `null` without a rated mention.
 	BearishPct *int64 `json:"bearish_pct"`
 	// BullishPct: Percent of rated mentions labeled `positive`, the label for a sentiment score of +0.14 or more. Neutral mentions count toward the total, so `bullish_pct` and `bearish_pct` can add up to less than 100. It is `null` without a rated mention.
 	BullishPct *int64 `json:"bullish_pct"`
-	// BuzzScore: Buzz Score of all stock discussion on Reddit in the period, measured against the platform's activity in the 90 UTC days before the period's last day. About 50 is normal, 65 is high and 80 or more is unusually high. The weights are volume 45%, breadth 25%, engagement 15% and change 15%. Change compares the period with the equally long period before it. The volume part counts weighted mentions. Breadth grows with the number of active tickers and the subreddit spread. Engagement is upvotes per weighted mention. Sentiment does not change the score. For a period with volume, the baseline is a set of windows as long as the period. One window ends on each of these 90 days. Only full windows count. If fewer than 7 of these windows have volume, the API instead computes the score like the Buzz Score of a stock, from the platform's totals. That score includes the subreddit spread.
+	// BuzzScore: Buzz Score of all stock discussion on Reddit in the period, measured against the platform's activity in the 90 UTC days before the period's last day. About 50 is normal, 65 is high and 80 or more is unusually high. The weights are volume 45%, breadth 25%, engagement 15% and change 15%. Change compares the period with the equally long period before it. The volume part counts weighted mentions. Breadth grows with the number of active tickers and the subreddit spread. Engagement is upvotes per weighted mention. When the period ends today, the rest of the day counts like that of a usual day: the median workday of the 28 days before, or on Saturday and Sunday the median weekend day. Sentiment does not change the score. For a period with volume, the baseline is a set of windows as long as the period. One window ends on each of these 90 days. Only full windows count. If the platform's data is too short for 7 full windows, the score covers the longest period with the same last day that has them, if that period and its 7 windows have volume. All other fields cover the whole period. If fewer than 7 of these windows have volume, the API instead computes the score like the Buzz Score of a stock, from the platform's totals. That score includes the subreddit spread.
 	BuzzScore *float64 `json:"buzz_score"`
 	// Drivers: Top 5 stocks of this platform's `/trending` in the period, with the same `buzz_score`, `mentions` and `sentiment_score`. The list is shorter when fewer stocks have activity.
 	Drivers []RedditMarketSentimentDriver `json:"drivers,omitempty"`
@@ -1407,13 +1407,13 @@ type RedditMarketSentimentResponse struct {
 	PositiveCount int64 `json:"positive_count"`
 	// SentimentScore: Average sentiment score of all rated mentions in the period, from -1 bearish to +1 bullish. It is `null` without a rated mention.
 	SentimentScore *float64 `json:"sentiment_score,omitempty"`
-	// SubredditCount: Number of subreddits with mentions in the period.
+	// SubredditCount: Number of distinct subreddits with mentions in the period. Each subreddit counts once across all days.
 	SubredditCount int64 `json:"subreddit_count"`
 	// TotalUpvotes: Sum of the Reddit scores of the mentions in the period, upvotes minus downvotes.
 	TotalUpvotes int64 `json:"total_upvotes"`
 	// Trend: Direction of activity, not of price or sentiment. See Trend in the API description.
 	Trend *string `json:"trend,omitempty"`
-	// TrendHistory: Market Buzz Score of each UTC day, oldest first, ending with the `to` day. Each value measures its day against the 90 UTC days before that day, so it does not change with the period. It has one value per day of the period but at least 7 values. For a period shorter than 7 days, the first values cover the days before `from`. The last value covers today so far when the period ends today.
+	// TrendHistory: Market Buzz Score of each UTC day, oldest first, ending with the `to` day. Each value measures its day against the 90 UTC days before that day, so it does not change with the period. It has one value per day of the period but at least 7 values; for a period without activity it can be empty. For a period shorter than 7 days, the first values cover the days before `from`. The last value covers today so far when the period ends today, and counts the rest of the day as usual.
 	TrendHistory []float64 `json:"trend_history,omitempty"`
 	// UniquePosts: Number of distinct Reddit posts in the period. A post and its comments count once in the whole period, not once per UTC day.
 	UniquePosts int64 `json:"unique_posts"`
@@ -1681,13 +1681,13 @@ type StockSentiment struct {
 	PositiveCount *int64 `json:"positive_count,omitempty"`
 	// SentimentScore: Average sentiment score of the rated mentions, from -1 bearish to +1 bullish. It is `null` without a rated mention.
 	SentimentScore *float64 `json:"sentiment_score,omitempty"`
-	// SubredditCount: Number of subreddits with mentions.
+	// SubredditCount: Number of distinct subreddits with mentions in the period. Each subreddit counts once across all days.
 	SubredditCount *int64 `json:"subreddit_count,omitempty"`
 	// Ticker: Ticker of the stock or ETF.
 	Ticker string `json:"ticker"`
 	// TopMentions: Top 10 explicit mentions in the period, ranked by upvotes, then recency. Inherited thread-context mentions are left out.
 	TopMentions []TopMention `json:"top_mentions,omitempty"`
-	// TopSubreddits: Top 5 subreddits by mentions, inherited thread-context mentions included.
+	// TopSubreddits: Top 5 subreddits by mentions across the period, inherited thread-context mentions included. Each day counts the same mentions as the total. Ties are alphabetical. Mentions without a subreddit count under `unknown`, together with mentions in r/unknown. If only counts are available for part of a subreddit's history, its scores are `null`.
 	TopSubreddits []SubredditCount `json:"top_subreddits,omitempty"`
 	// TotalUpvotes: Sum of the Reddit scores of the mentions, upvotes minus downvotes. It is negative when downvotes outnumber upvotes.
 	TotalUpvotes *int64 `json:"total_upvotes,omitempty"`
@@ -1742,7 +1742,7 @@ type TrendingCountry struct {
 	Mentions int64 `json:"mentions"`
 	// SentimentScore: Average sentiment score of all rated mentions of the tickers, from -1 bearish to +1 bullish. A ticker with more rated mentions weighs more. It is `null` without a rated mention.
 	SentimentScore *float64 `json:"sentiment_score"`
-	// SubredditCount: Number of subreddits with mentions.
+	// SubredditCount: Number of distinct subreddits with mentions in the period. Each subreddit counts once across all days.
 	SubredditCount int64 `json:"subreddit_count"`
 	// TopTickers: Top 5 tickers by mentions.
 	TopTickers []string `json:"top_tickers"`
@@ -1752,7 +1752,7 @@ type TrendingCountry struct {
 	Trend string `json:"trend"`
 	// TrendHistory: Buzz Score of each UTC day, oldest first, ending with the `to` day. It has one value per day of the period but at least 7 values. For a period shorter than 7 days, the first values cover the days before `from`. Each value covers only its own UTC day. A day without activity is `0.0`. The last value covers today so far when the period ends today, so it can differ from `buzz_score`.
 	TrendHistory []float64 `json:"trend_history"`
-	// UniqueTickers: Number of distinct tickers with mentions.
+	// UniqueTickers: Number of distinct stock tickers with at least one mention in this group across the whole period.
 	UniqueTickers int64 `json:"unique_tickers"`
 }
 
@@ -1770,7 +1770,7 @@ type TrendingSector struct {
 	Sector string `json:"sector"`
 	// SentimentScore: Average sentiment score of all rated mentions of the tickers, from -1 bearish to +1 bullish. A ticker with more rated mentions weighs more. It is `null` without a rated mention.
 	SentimentScore *float64 `json:"sentiment_score"`
-	// SubredditCount: Number of subreddits with mentions.
+	// SubredditCount: Number of distinct subreddits with mentions in the period. Each subreddit counts once across all days.
 	SubredditCount int64 `json:"subreddit_count"`
 	// TopTickers: Top 5 tickers by mentions.
 	TopTickers []string `json:"top_tickers"`
@@ -1780,7 +1780,7 @@ type TrendingSector struct {
 	Trend string `json:"trend"`
 	// TrendHistory: Buzz Score of each UTC day, oldest first, ending with the `to` day. It has one value per day of the period but at least 7 values. For a period shorter than 7 days, the first values cover the days before `from`. Each value covers only its own UTC day. A day without activity is `0.0`. The last value covers today so far when the period ends today, so it can differ from `buzz_score`.
 	TrendHistory []float64 `json:"trend_history"`
-	// UniqueTickers: Number of distinct tickers with mentions.
+	// UniqueTickers: Number of distinct stock tickers with at least one mention in this group across the whole period.
 	UniqueTickers int64 `json:"unique_tickers"`
 }
 
@@ -1798,7 +1798,7 @@ type TrendingStock struct {
 	Mentions int64 `json:"mentions"`
 	// SentimentScore: Average sentiment score of the rated mentions, from -1 bearish to +1 bullish. It is `null` without a rated mention. Mentions from a post or comment with 50 to 99 distinct tickers count as `0.0`. So do mentions from German-language subreddits such as `r/mauerstrassenwetten`.
 	SentimentScore *float64 `json:"sentiment_score"`
-	// SubredditCount: Number of subreddits with mentions.
+	// SubredditCount: Number of distinct subreddits with mentions in the period. Each subreddit counts once across all days.
 	SubredditCount int64 `json:"subreddit_count"`
 	// Ticker: Ticker of the stock or ETF.
 	Ticker string `json:"ticker"`
@@ -1926,7 +1926,7 @@ type XMarketSentimentResponse struct {
 	BearishPct *int64 `json:"bearish_pct"`
 	// BullishPct: Percent of rated mentions labeled `positive`, the label for a sentiment score of +0.14 or more. Neutral mentions count toward the total, so `bullish_pct` and `bearish_pct` can add up to less than 100. It is `null` without a rated mention.
 	BullishPct *int64 `json:"bullish_pct"`
-	// BuzzScore: Buzz Score of all stock discussion on X/Twitter in the period, measured against the platform's activity in the 90 UTC days before the period's last day. About 50 is normal, 65 is high and 80 or more is unusually high. The weights are volume 45%, breadth 25%, engagement 15% and change 15%. Change compares the period with the equally long period before it. The volume part counts mentions. Breadth grows with the number of active tickers and the author spread. Engagement is likes per mention. Sentiment does not change the score. For a period with volume, the baseline is a set of windows as long as the period. One window ends on each of these 90 days. Only full windows count. If fewer than 7 of these windows have volume, the API instead computes the score like the Buzz Score of a stock, from the platform's totals. That score includes the author spread.
+	// BuzzScore: Buzz Score of all stock discussion on X/Twitter in the period, measured against the platform's activity in the 90 UTC days before the period's last day. About 50 is normal, 65 is high and 80 or more is unusually high. The weights are volume 45%, breadth 25%, engagement 15% and change 15%. Change compares the period with the equally long period before it. The volume part counts mentions. Breadth grows with the number of active tickers and the author spread. Engagement is likes per mention. When the period ends today, the rest of the day counts like that of a usual day: the median workday of the 28 days before, or on Saturday and Sunday the median weekend day. Sentiment does not change the score. For a period with volume, the baseline is a set of windows as long as the period. One window ends on each of these 90 days. Only full windows count. If the platform's data is too short for 7 full windows, the score covers the longest period with the same last day that has them, if that period and its 7 windows have volume. All other fields cover the whole period. If fewer than 7 of these windows have volume, the API instead computes the score like the Buzz Score of a stock, from the platform's totals. That score includes the author spread.
 	BuzzScore *float64 `json:"buzz_score"`
 	// Drivers: Top 5 stocks of this platform's `/trending` in the period, with the same `buzz_score`, `mentions` and `sentiment_score`. The list is shorter when fewer stocks have activity.
 	Drivers []XMarketSentimentDriver `json:"drivers,omitempty"`
@@ -1947,7 +1947,7 @@ type XMarketSentimentResponse struct {
 	TotalUpvotes int64 `json:"total_upvotes"`
 	// Trend: Direction of activity, not of price or sentiment. See Trend in the API description.
 	Trend *string `json:"trend,omitempty"`
-	// TrendHistory: Market Buzz Score of each UTC day, oldest first, ending with the `to` day. Each value measures its day against the 90 UTC days before that day, so it does not change with the period. It has one value per day of the period but at least 7 values. For a period shorter than 7 days, the first values cover the days before `from`. The last value covers today so far when the period ends today.
+	// TrendHistory: Market Buzz Score of each UTC day, oldest first, ending with the `to` day. Each value measures its day against the 90 UTC days before that day, so it does not change with the period. It has one value per day of the period but at least 7 values; for a period without activity it can be empty. For a period shorter than 7 days, the first values cover the days before `from`. The last value covers today so far when the period ends today, and counts the rest of the day as usual.
 	TrendHistory []float64 `json:"trend_history,omitempty"`
 	// UniqueAuthors: Number of distinct authors in the period. An author counts once in the whole period, not once per UTC day.
 	UniqueAuthors int64 `json:"unique_authors"`

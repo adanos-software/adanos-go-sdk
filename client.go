@@ -13,7 +13,7 @@ const (
 	// Version is the SDK release version.
 	Version = "1.2.0"
 	// APIVersion is the API contract used to generate the SDK models.
-	APIVersion = "1.58.2"
+	APIVersion = "1.60.1"
 	// DefaultBaseURL is the public Adanos API endpoint.
 	DefaultBaseURL = "https://api.adanos.com"
 )

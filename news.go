@@ -27,7 +27,7 @@ func (s *NewsService) TrendingCountries(ctx context.Context, o *NewsTrendingGrou
 	return execute[[]NewsTrendingCountry](s.client, ctx, http.MethodGet, "/news/stocks/v1/trending/countries", q, nil)
 }
 
-// Stock calls the /news/stocks/v1 Stock endpoint.
+// Stock accepts a company or ETF key or listing. Use the returned Ticker for follow-up calls.
 func (s *NewsService) Stock(ctx context.Context, ticker string, o *PeriodOptions) (*NewsStockSentiment, error) {
 	q := o.query()
 	return execute[*NewsStockSentiment](s.client, ctx, http.MethodGet, "/news/stocks/v1/stock/"+segment(ticker), q, nil)
@@ -44,14 +44,14 @@ func (s *NewsService) Explain(ctx context.Context, ticker string) (*StockExplana
 	return execute[*StockExplanationResponse](s.client, ctx, http.MethodGet, "/news/stocks/v1/stock/"+segment(ticker)+"/explain", nil, nil)
 }
 
-// Search calls the /news/stocks/v1 Search endpoint.
+// Search includes former symbols and lists the current holder first.
 func (s *NewsService) Search(ctx context.Context, query string, o *SearchOptions) (*NewsSearchResponse, error) {
 	q := o.query()
 	q.Set("q", query)
 	return execute[*NewsSearchResponse](s.client, ctx, http.MethodGet, "/news/stocks/v1/search", q, nil)
 }
 
-// Compare calls the /news/stocks/v1 Compare endpoint.
+// Compare sends up to ten keys or listings. The API combines aliases of one company into one row.
 func (s *NewsService) Compare(ctx context.Context, tickers []string, o *PeriodOptions) (*NewsCompareResponse, error) {
 	q := o.query()
 	q.Set("tickers", strings.Join(tickers, ","))

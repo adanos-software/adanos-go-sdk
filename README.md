@@ -1,13 +1,13 @@
 # Adanos Go SDK
 
-Go client for the [Adanos Market Sentiment API](https://api.adanos.com/docs), generated from API **1.58.2**.
-Version **1.2.0** covers all 55 operations and 117 schemas exposed by the API contract.
+Go client for the [Adanos Market Sentiment API](https://adanos.com/docs), generated from API **1.60.1**.
+The client covers all 55 operations and 117 schemas.
 The SDK requires Go 1.26 or newer and uses only the Go standard library.
 
 ## Install
 
 ```sh
-go get github.com/adanos-software/adanos-go-sdk@v1.2.0
+go get github.com/adanos-software/adanos-go-sdk@latest
 ```
 
 ## Get stock sentiment
@@ -93,15 +93,8 @@ and empty strings. The server applies defaults and validates date windows and li
 `Source` applies only to News trending endpoints. `IncludeInherited` applies only to
 Reddit Stocks and Reddit Crypto mentions.
 
-The SDK sends ticker and symbol spelling unchanged. News and Polymarket use Instrument Graph
-keys: one company key for its stocks, ADRs and share classes, and separate keys for ETFs.
-Documented venue suffixes such as `SAP.DE` remain valid. Use `BRK`, not `BRK.A` or `BRK-B`.
-Polymarket keys changed from `BK` to `BNY` and `DAX` to `EWG`; use `Search` to find the current key.
-Detail and mentions return `404` for keys absent from the Graph, `422` for invalid spelling
-(including cashtags and share classes), and `503` when the Graph is unavailable.
-Compare sends the supplied keys without alias rewriting; unknown keys keep a zero-activity row
-without a company name. Comparison lists are sent as one comma-separated query value.
-Unavailable `buzz_score` and raw `strike_price` values remain nil, distinct from zero.
+Comparison lists are sent as one comma-separated query value. See [API 1.60.1 compatibility](#api-1601-compatibility) for company keys and listing aliases.
+Unavailable `BuzzScore` and raw `StrikePrice` values remain nil, distinct from zero.
 
 ## Analyze text
 
@@ -179,15 +172,22 @@ stocks, err := client.Reddit().TrendingSubredditTickers(ctx, &adanos.SubredditTr
 // Use client.Crypto().TrendingSubredditTokens with the same option type for crypto.
 ```
 
-## API 1.58.2 compatibility
+## API 1.60.1 compatibility
 
-News and Polymarket accept country-qualified listing symbols such as `SAP.DE` on detail, compare, and search. Use the canonical key in the response's `ticker` field for follow-up requests. Stock detail also returns `type` (`stock` or `etf`). Find replacement keys for retired suffixes with search. See the [country suffix list](https://adanos.com/ticker-database/country-suffixes/).
+X, News and Polymarket now use the same ticker for a company. A listing such as `GOOG` can return `GOOGL`. Use the returned `Ticker` for later requests. Search also finds former symbols such as `BK` for `BNY` and lists the current holder first. News and Polymarket stock details also include `type` (`stock` or `etf`).
+
+- Use `BRK` for Berkshire on these three services. Share classes such as `BRK.B` return HTTP 422. Reddit Stocks still accepts share classes.
+- Listings work with or without a [country suffix](https://adanos.com/ticker-database/country-suffixes/), for example `SAP.DE`. Unknown or ambiguous symbols return 404 on detail and mentions. A temporary lookup failure returns 503.
+- Compare accepts up to ten entries. `GOOG` and `GOOGL` use two slots but share one result. Match by ticker instead of position.
+- Send `TSLA` or `BTC` without a `$`. The SDK passes symbols through. A `$` anywhere in a ticker or token path returns 422. Compare gives that entry a zero-activity row. Search still ignores `$`.
+
+If you stored X tickers before API 1.60, search by company name to refresh them. For example, Airbus now uses `AIR.PA`. Refresh saved X history after the recount. Market Buzz now estimates the rest of the current UTC day from comparable weekdays or weekend days.
 
 ## API 1.57.0 behavior
 
 API 1.57.0 reports Buzz independently of sentiment. Compare Buzz within the same API version. Stored daily values can still use the earlier formula. Trending without qualifying rows returns an empty list. A null sentiment score or share means the API has no rating for that result. News can also return null scores and labels for individual mentions. Health counters can be null. X exposes `unique_authors` on trending, detail and compare. On Reddit Crypto `/market-sentiment`, read `active_symbols` for the number of active symbols. The deprecated `active_tickers` alias stays in the response with the same value.
 
-Search accepts 1 to 100 characters and matches single characters against exact symbols only. The maximum pagination offset is 2,147,483,647. Raw mentions return HTTP 404 for unsupported Reddit or X assets. For temporary lookup failures, handle HTTP 503. News and Polymarket Compare return a zero-activity row for an invalid entry and accept cashtags.
+Search accepts 1 to 100 characters and matches single characters against exact symbols only. The maximum pagination offset is 2,147,483,647. Raw mentions return HTTP 404 for unsupported Reddit or X assets. For temporary lookup failures, handle HTTP 503.
 
 ## Develop and regenerate
 

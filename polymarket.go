@@ -27,7 +27,7 @@ func (s *PolymarketService) TrendingCountries(ctx context.Context, o *TrendingGr
 	return execute[[]PolymarketTrendingCountry](s.client, ctx, http.MethodGet, "/polymarket/stocks/v1/trending/countries", q, nil)
 }
 
-// Stock calls the /polymarket/stocks/v1 Stock endpoint.
+// Stock accepts a company or ETF key or listing. Use the returned Ticker for follow-up calls.
 func (s *PolymarketService) Stock(ctx context.Context, ticker string, o *PeriodOptions) (*PolymarketStockDetailResponse, error) {
 	q := o.query()
 	return execute[*PolymarketStockDetailResponse](s.client, ctx, http.MethodGet, "/polymarket/stocks/v1/stock/"+segment(ticker), q, nil)
@@ -39,14 +39,14 @@ func (s *PolymarketService) Mentions(ctx context.Context, ticker string, o *Ment
 	return execute[*PolymarketRawMentionsResponse](s.client, ctx, http.MethodGet, "/polymarket/stocks/v1/stock/"+segment(ticker)+"/mentions", q, nil)
 }
 
-// Search calls the /polymarket/stocks/v1 Search endpoint.
+// Search includes former symbols and lists the current holder first.
 func (s *PolymarketService) Search(ctx context.Context, query string, o *SearchOptions) (*PolymarketSearchResponse, error) {
 	q := o.query()
 	q.Set("q", query)
 	return execute[*PolymarketSearchResponse](s.client, ctx, http.MethodGet, "/polymarket/stocks/v1/search", q, nil)
 }
 
-// Compare calls the /polymarket/stocks/v1 Compare endpoint.
+// Compare sends up to ten keys or listings. The API combines aliases of one company into one row.
 func (s *PolymarketService) Compare(ctx context.Context, tickers []string, o *PeriodOptions) (*PolymarketCompareResponse, error) {
 	q := o.query()
 	q.Set("tickers", strings.Join(tickers, ","))
