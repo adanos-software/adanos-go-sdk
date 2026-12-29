@@ -1,13 +1,15 @@
 # Adanos Go SDK
 
-Go client for the [Adanos Market Sentiment API](https://adanos.com/docs), generated from API **1.60.1**.
+This branch of the [Adanos Market Sentiment API](https://adanos.com/docs) client uses the **1.60.1** contract.
 The client covers all 55 operations and 117 schemas.
 The SDK requires Go 1.26 or newer and uses only the Go standard library.
 
 ## Install
 
+The published v1.2.0 module bundles the 1.58.2 contract.
+
 ```sh
-go get github.com/adanos-software/adanos-go-sdk@latest
+go get github.com/adanos-software/adanos-go-sdk@v1.2.0
 ```
 
 ## Get stock sentiment
@@ -178,7 +180,7 @@ X, News and Polymarket now use the same ticker for a company. A listing such as 
 
 - Use `BRK` for Berkshire on these three services. Share classes such as `BRK.B` return HTTP 422. Reddit Stocks still accepts share classes.
 - Listings work with or without a [country suffix](https://adanos.com/ticker-database/country-suffixes/), for example `SAP.DE`. Unknown or ambiguous symbols return 404 on detail and mentions. A temporary lookup failure returns 503.
-- Compare accepts up to ten entries. `GOOG` and `GOOGL` use two slots but share one result. Match by ticker instead of position.
+- Compare allows ten distinct spellings, ignoring case. `GOOG` and `goog` count once. `GOOG` and `GOOGL` count twice and share one result. Match rows by ticker.
 - Send `TSLA` or `BTC` without a `$`. The SDK passes symbols through. A `$` anywhere in a ticker or token path returns 422. Compare gives that entry a zero-activity row. Search still ignores `$`.
 
 If you stored X tickers before API 1.60, search by company name to refresh them. For example, Airbus now uses `AIR.PA`. Refresh saved X history after the recount. Market Buzz now estimates the rest of the current UTC day from comparable weekdays or weekend days.

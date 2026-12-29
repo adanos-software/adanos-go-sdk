@@ -51,7 +51,8 @@ func (s *NewsService) Search(ctx context.Context, query string, o *SearchOptions
 	return execute[*NewsSearchResponse](s.client, ctx, http.MethodGet, "/news/stocks/v1/search", q, nil)
 }
 
-// Compare sends up to ten keys or listings. The API combines aliases of one company into one row.
+// Compare accepts ten distinct keys or listings, ignoring case.
+// Aliases count separately toward the limit and share one result.
 func (s *NewsService) Compare(ctx context.Context, tickers []string, o *PeriodOptions) (*NewsCompareResponse, error) {
 	q := o.query()
 	q.Set("tickers", strings.Join(tickers, ","))
