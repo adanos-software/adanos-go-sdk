@@ -1,15 +1,13 @@
 # Adanos Go SDK
 
-This branch of the [Adanos Market Sentiment API](https://adanos.com/docs) client uses the **1.60.1** contract.
+Go client for the [Adanos Market Sentiment API](https://adanos.com/docs), generated from API **1.60.1**.
 The client covers all 55 operations and 117 schemas.
 The SDK requires Go 1.26 or newer and uses only the Go standard library.
 
 ## Install
 
-The published v1.2.0 module bundles the 1.58.2 contract.
-
 ```sh
-go get github.com/adanos-software/adanos-go-sdk@v1.2.0
+go get github.com/adanos-software/adanos-go-sdk@v1.2.1
 ```
 
 ## Get stock sentiment

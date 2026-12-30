@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+## 1.2.1 - 2026-12-30
+
+### Changed
+
+- Update `APIVersion`, the bundled OpenAPI document and generated model comments to API 1.60.1. All 55 operations keep their existing Go signatures.
+- Document X listing aliases alongside News and Polymarket. A comparison of `GOOG` and `GOOGL` can return one row with `Ticker` set to `GOOGL`. Match results by `Ticker`.
+- Clarify how to read an unavailable `BuzzScore` (`nil`) and a measured zero. Temporary lookup failures surface as `*adanos.APIError` with status 503.
+
 ## 1.2.0 - 2026-12-22
 
 - Regenerate models from API 1.58.2, including the News and Polymarket stock detail `Type` field.
