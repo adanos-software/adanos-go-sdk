@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Deprecated
+
+- `Days`. Use `From` and `To` instead. `Days` works until API 2.0.0. Go tools now report its use.
+
 ## 1.2.1 - 2026-12-30
 
 ### Changed
