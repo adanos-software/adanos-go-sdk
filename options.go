@@ -9,7 +9,9 @@ import (
 type PeriodOptions struct {
 	From *string
 	To   *string
-	// Days is the legacy date-window parameter retained for SDK compatibility.
+	// Days is the number of UTC days in the window.
+	//
+	// Deprecated: Use From and To. The API accepts days until version 2.0.0.
 	Days *int
 }
 
@@ -34,7 +36,9 @@ func (o *PeriodOptions) query() url.Values {
 type TrendingOptions struct {
 	From *string
 	To   *string
-	// Days is the legacy date-window parameter retained for SDK compatibility.
+	// Days is the number of UTC days in the window.
+	//
+	// Deprecated: Use From and To. The API accepts days until version 2.0.0.
 	Days   *int
 	Limit  *int
 	Offset *int
@@ -71,7 +75,9 @@ func (o *TrendingOptions) query() url.Values {
 type TrendingGroupOptions struct {
 	From *string
 	To   *string
-	// Days is the legacy date-window parameter retained for SDK compatibility.
+	// Days is the number of UTC days in the window.
+	//
+	// Deprecated: Use From and To. The API accepts days until version 2.0.0.
 	Days   *int
 	Limit  *int
 	Offset *int
@@ -104,7 +110,9 @@ func (o *TrendingGroupOptions) query() url.Values {
 type SubredditTrendingOptions struct {
 	From *string
 	To   *string
-	// Days is a legacy lookback parameter. Prefer From and To.
+	// Days is the number of UTC days in the window.
+	//
+	// Deprecated: Use From and To. The API accepts days until version 2.0.0.
 	Days   *int
 	Limit  *int
 	Offset *int
@@ -128,7 +136,9 @@ func (o *SubredditTrendingOptions) query() url.Values {
 type NewsTrendingOptions struct {
 	From *string
 	To   *string
-	// Days is the legacy date-window parameter retained for SDK compatibility.
+	// Days is the number of UTC days in the window.
+	//
+	// Deprecated: Use From and To. The API accepts days until version 2.0.0.
 	Days   *int
 	Limit  *int
 	Offset *int
@@ -169,7 +179,9 @@ func (o *NewsTrendingOptions) query() url.Values {
 type NewsTrendingGroupOptions struct {
 	From *string
 	To   *string
-	// Days is the legacy date-window parameter retained for SDK compatibility.
+	// Days is the number of UTC days in the window.
+	//
+	// Deprecated: Use From and To. The API accepts days until version 2.0.0.
 	Days   *int
 	Limit  *int
 	Offset *int
@@ -206,7 +218,9 @@ func (o *NewsTrendingGroupOptions) query() url.Values {
 type MentionsOptions struct {
 	From *string
 	To   *string
-	// Days is the legacy date-window parameter retained for SDK compatibility.
+	// Days is the number of UTC days in the window.
+	//
+	// Deprecated: Use From and To. The API accepts days until version 2.0.0.
 	Days   *int
 	Limit  *int
 	Offset *int
@@ -239,7 +253,9 @@ func (o *MentionsOptions) query() url.Values {
 type RedditMentionsOptions struct {
 	From *string
 	To   *string
-	// Days is the legacy date-window parameter retained for SDK compatibility.
+	// Days is the number of UTC days in the window.
+	//
+	// Deprecated: Use From and To. The API accepts days until version 2.0.0.
 	Days             *int
 	Limit            *int
 	Offset           *int

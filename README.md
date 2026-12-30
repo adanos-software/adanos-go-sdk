@@ -74,7 +74,7 @@ news, err := client.News().Stock(ctx, "NU.V", &adanos.PeriodOptions{
 })
 
 mentions, err := client.Crypto().Mentions(ctx, "BTC", &adanos.RedditMentionsOptions{
-	Days:             new(7),
+	From:             new("2026-10-07"),
 	Offset:           new(0),
 	IncludeInherited: new(false),
 })
@@ -89,7 +89,7 @@ comparison, err := client.X().Compare(ctx, []string{"AAPL", "MSFT"}, nil)
 
 Nil options and nil fields omit query parameters. Pointers preserve explicit zero, false,
 and empty strings. The server applies defaults and validates date windows and limits.
-`Days` is the legacy parameter retained for compatibility with the other Adanos SDKs.
+`Days` is deprecated and works until API 2.0.0. Use `From` and `To`.
 `Source` applies only to News trending endpoints. `IncludeInherited` applies only to
 Reddit Stocks and Reddit Crypto mentions.
 
