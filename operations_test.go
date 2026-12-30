@@ -61,7 +61,7 @@ func operationCases() []operationCase {
 		}},
 		{name: "Crypto.Stats", method: "GET", template: "/reddit/crypto/v1/stats", path: "/reddit/crypto/v1/stats", fixture: `{"total_mentions":23}`, field: "total_mentions", want: float64(23), query: url.Values{}, call: func(ctx context.Context, c *adanos.Client) (any, error) { return c.Crypto().Stats(ctx) }},
 		{name: "Crypto.Health", method: "GET", template: "/reddit/crypto/v1/health", path: "/reddit/crypto/v1/health", fixture: `{"status":"healthy"}`, field: "status", want: "healthy", query: url.Values{}, call: func(ctx context.Context, c *adanos.Client) (any, error) { return c.Crypto().Health(ctx) }},
-		{name: "X.Trending", method: "GET", template: "/x/stocks/v1/trending", path: "/x/stocks/v1/trending", fixture: `[{"ticker":"NU.V"}]`, field: "ticker", want: "NU.V", query: url.Values{"from": {"2026-10-01"}, "to": {"2026-10-13"}, "days": {"7"}, "limit": {"0"}, "offset": {"0"}, "type": {""}}, call: func(ctx context.Context, c *adanos.Client) (any, error) {
+		{name: "X.Trending", method: "GET", template: "/x/stocks/v1/trending", path: "/x/stocks/v1/trending", fixture: `[{"ticker":"GOOGL"}]`, field: "ticker", want: "GOOGL", query: url.Values{"from": {"2026-10-01"}, "to": {"2026-10-13"}, "days": {"7"}, "limit": {"0"}, "offset": {"0"}, "type": {""}}, call: func(ctx context.Context, c *adanos.Client) (any, error) {
 			return c.X().Trending(ctx, &adanos.TrendingOptions{From: new("2026-10-01"), To: new("2026-10-13"), Days: new(7), Limit: new(0), Offset: new(0), Type: new("")})
 		}},
 		{name: "X.TrendingSectors", method: "GET", template: "/x/stocks/v1/trending/sectors", path: "/x/stocks/v1/trending/sectors", fixture: `[{"sector":"Technology"}]`, field: "sector", want: "Technology", query: url.Values{"from": {"2026-10-01"}, "to": {"2026-10-13"}, "days": {"7"}, "limit": {"0"}, "offset": {"0"}}, call: func(ctx context.Context, c *adanos.Client) (any, error) {
@@ -70,18 +70,18 @@ func operationCases() []operationCase {
 		{name: "X.TrendingCountries", method: "GET", template: "/x/stocks/v1/trending/countries", path: "/x/stocks/v1/trending/countries", fixture: `[{"country":"CA"}]`, field: "country", want: "CA", query: url.Values{"from": {"2026-10-01"}, "to": {"2026-10-13"}, "days": {"7"}, "limit": {"0"}, "offset": {"0"}}, call: func(ctx context.Context, c *adanos.Client) (any, error) {
 			return c.X().TrendingCountries(ctx, &adanos.TrendingGroupOptions{From: new("2026-10-01"), To: new("2026-10-13"), Days: new(7), Limit: new(0), Offset: new(0)})
 		}},
-		{name: "X.Stock", method: "GET", template: "/x/stocks/v1/stock/{ticker}", path: "/x/stocks/v1/stock/NU.V", fixture: `{"ticker":"NU.V"}`, field: "ticker", want: "NU.V", query: url.Values{"from": {"2026-10-01"}, "to": {"2026-10-13"}, "days": {"7"}}, call: func(ctx context.Context, c *adanos.Client) (any, error) {
-			return c.X().Stock(ctx, "NU.V", &adanos.PeriodOptions{From: new("2026-10-01"), To: new("2026-10-13"), Days: new(7)})
+		{name: "X.Stock", method: "GET", template: "/x/stocks/v1/stock/{ticker}", path: "/x/stocks/v1/stock/GOOG", fixture: `{"ticker":"GOOGL"}`, field: "ticker", want: "GOOGL", query: url.Values{"from": {"2026-10-01"}, "to": {"2026-10-13"}, "days": {"7"}}, call: func(ctx context.Context, c *adanos.Client) (any, error) {
+			return c.X().Stock(ctx, "GOOG", &adanos.PeriodOptions{From: new("2026-10-01"), To: new("2026-10-13"), Days: new(7)})
 		}},
-		{name: "X.Mentions", method: "GET", template: "/x/stocks/v1/stock/{ticker}/mentions", path: "/x/stocks/v1/stock/NU.V/mentions", fixture: `{"ticker":"NU.V"}`, field: "ticker", want: "NU.V", query: url.Values{"from": {"2026-10-01"}, "to": {"2026-10-13"}, "days": {"7"}, "limit": {"0"}, "offset": {"0"}}, call: func(ctx context.Context, c *adanos.Client) (any, error) {
-			return c.X().Mentions(ctx, "NU.V", &adanos.MentionsOptions{From: new("2026-10-01"), To: new("2026-10-13"), Days: new(7), Limit: new(0), Offset: new(0)})
+		{name: "X.Mentions", method: "GET", template: "/x/stocks/v1/stock/{ticker}/mentions", path: "/x/stocks/v1/stock/GOOG/mentions", fixture: `{"ticker":"GOOGL"}`, field: "ticker", want: "GOOGL", query: url.Values{"from": {"2026-10-01"}, "to": {"2026-10-13"}, "days": {"7"}, "limit": {"0"}, "offset": {"0"}}, call: func(ctx context.Context, c *adanos.Client) (any, error) {
+			return c.X().Mentions(ctx, "GOOG", &adanos.MentionsOptions{From: new("2026-10-01"), To: new("2026-10-13"), Days: new(7), Limit: new(0), Offset: new(0)})
 		}},
-		{name: "X.Explain", method: "GET", template: "/x/stocks/v1/stock/{ticker}/explain", path: "/x/stocks/v1/stock/NU.V/explain", fixture: `{"ticker":"NU.V"}`, field: "ticker", want: "NU.V", query: url.Values{}, call: func(ctx context.Context, c *adanos.Client) (any, error) { return c.X().Explain(ctx, "NU.V") }},
+		{name: "X.Explain", method: "GET", template: "/x/stocks/v1/stock/{ticker}/explain", path: "/x/stocks/v1/stock/GOOG/explain", fixture: `{"ticker":"GOOGL"}`, field: "ticker", want: "GOOGL", query: url.Values{}, call: func(ctx context.Context, c *adanos.Client) (any, error) { return c.X().Explain(ctx, "GOOG") }},
 		{name: "X.Search", method: "GET", template: "/x/stocks/v1/search", path: "/x/stocks/v1/search", fixture: `{"query":"EV"}`, field: "query", want: "EV", query: url.Values{"q": {"EV"}, "limit": {"0"}}, call: func(ctx context.Context, c *adanos.Client) (any, error) {
 			return c.X().Search(ctx, "EV", &adanos.SearchOptions{Limit: new(0)})
 		}},
-		{name: "X.Compare", method: "GET", template: "/x/stocks/v1/compare", path: "/x/stocks/v1/compare", fixture: `{"period_days":23}`, field: "period_days", want: float64(23), query: url.Values{"from": {"2026-10-01"}, "to": {"2026-10-13"}, "days": {"7"}, "tickers": {"NU.V,brk.a"}}, call: func(ctx context.Context, c *adanos.Client) (any, error) {
-			return c.X().Compare(ctx, []string{"NU.V", "brk.a"}, &adanos.PeriodOptions{From: new("2026-10-01"), To: new("2026-10-13"), Days: new(7)})
+		{name: "X.Compare", method: "GET", template: "/x/stocks/v1/compare", path: "/x/stocks/v1/compare", fixture: `{"period_days":23}`, field: "period_days", want: float64(23), query: url.Values{"from": {"2026-10-01"}, "to": {"2026-10-13"}, "days": {"7"}, "tickers": {"GOOG,GOOGL"}}, call: func(ctx context.Context, c *adanos.Client) (any, error) {
+			return c.X().Compare(ctx, []string{"GOOG", "GOOGL"}, &adanos.PeriodOptions{From: new("2026-10-01"), To: new("2026-10-13"), Days: new(7)})
 		}},
 		{name: "X.MarketSentiment", method: "GET", template: "/x/stocks/v1/market-sentiment", path: "/x/stocks/v1/market-sentiment", fixture: `{"mentions":23}`, field: "mentions", want: float64(23), query: url.Values{"from": {"2026-10-01"}, "to": {"2026-10-13"}, "days": {"7"}}, call: func(ctx context.Context, c *adanos.Client) (any, error) {
 			return c.X().MarketSentiment(ctx, &adanos.PeriodOptions{From: new("2026-10-01"), To: new("2026-10-13"), Days: new(7)})

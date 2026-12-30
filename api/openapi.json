@@ -2,18 +2,18 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Adanos Market Sentiment API documentation",
-    "description": "\nThe Adanos API measures how much attention stocks get on Reddit, X/Twitter, financial news and Polymarket. On Reddit, it also measures crypto tokens. It supports more than 50,000 stock tickers. A separate endpoint scores the sentiment of a financial text you send.\n\nThe API reports three measures. Buzz Score rates the attention an asset gets. Trend shows whether activity rises or falls. Sentiment shows whether mentions or market prices are bullish or bearish.\n\nFor AI agents, [`/llms.txt`](/llms.txt) describes the whole API in plain text.\n\n## Quickstart\n\n1. Create a free API key at [adanos.com/register](https://adanos.com/register). Store it in the environment variable `ADANOS_API_KEY`, not in browser code or public repositories.\n2. Send it in the `X-API-Key` header. This call returns the three stocks or ETFs with the most Reddit attention today. The response below is shortened.\n\n```bash\ncurl \"https://api.adanos.com/reddit/stocks/v1/trending?limit=3\" \\\n  -H \"X-API-Key: $ADANOS_API_KEY\"\n```\n\n```json\n[\n  {\n    \"ticker\": \"TSLA\",\n    \"company_name\": \"Tesla, Inc.\",\n    \"buzz_score\": 87.5,\n    \"trend\": \"rising\",\n    \"sentiment_score\": 0.23\n  }\n]\n```\n\n## Platforms\n\n| Platform | Base path |\n|----------|-----------|\n| Reddit Stocks | `/reddit/stocks/v1` |\n| X/Twitter Stocks | `/x/stocks/v1` |\n| News Stocks | `/news/stocks/v1` |\n| Polymarket Stocks | `/polymarket/stocks/v1` |\n| Reddit Crypto | `/reddit/crypto/v1` |\n| Finance Sentiment | `/sentiment/v1` |\n\nEach stock platform offers `/trending`, `/stock/{ticker}`, `/compare`, `/search` and `/market-sentiment`.\n\n## Key metrics\n\n| Field | Meaning |\n|-------|---------|\n| `buzz_score` | Attention on one platform, from 0 to 100. See Buzz Score. |\n| `sentiment_score` | Average sentiment, from -1 bearish to +1 bullish. It is `null` without a rated mention. On Polymarket, it comes from market prices and is `null` without directional evidence, except on `/market-sentiment`, which returns `0` then. |\n| `bullish_pct`, `bearish_pct` | Percent of rated mentions that are bullish or bearish. Neutral mentions count toward the total, so the two can add up to less than 100. On Polymarket, each is a percent of classified market observations, one per market and UTC day. |\n| `trend` | Direction of activity: `rising`, `falling` or `stable`. See Trend. |\n\nA `null` value means the API has no value for the field, for example because the asset has no data in the period. Each field says when it can be `null`.\n\n## Trend\n\n`trend` is the direction of activity, not of price or sentiment.\n\n- It compares the newest 3 UTC days with the 3 before, whatever the period. The other fields cover the period. With `to` in the past, the comparison ends at `to`, even when it starts before `from`.\n- Today's data so far is scaled to a full day: 20 mentions by 12:00 UTC count as 40. All other inputs are scaled the same way. The 3 earlier days stay full days.\n- Each input is the newer value divided by the older one. A rise from 0 counts as 1.5. Zero on both sides counts as 1.0.\n- The weighted sum of the inputs gives `rising` above 1.10 and `falling` below 0.90. Any other sum gives `stable`.\n- One new mention after days without mentions can give `rising`.\n\n| Platform | Weights |\n|----------|---------|\n| Reddit Stocks, Reddit Crypto | mentions 60%, upvotes 25%, subreddits 15% |\n| X | mentions 60%, likes 25%, authors 15% |\n| News | mentions 60%, sources 40%. News has no engagement. |\n| Polymarket | trades 40%, volume 25%, traded markets 15%, liquidity 10%, a constant 1.0 weighted at 10%. Trader counts are not an input. |\n\n## Buzz Score\n\n`buzz_score` rates the attention an asset, sector or country gets in the period, from 0 to 100. It does not rate sentiment. Above 50 it rises more slowly toward 100. For the market `buzz_score`, see `/market-sentiment`.\n\n- On Reddit, X and News, the trend part compares the newer half of the days with mentions to the older half. With 7 such days, it compares the newest 3 with the older 4. One such day gives no trend part. `trend` always compares 3 days with 3, so the Buzz Score can rise while `trend` is `stable`.\n- On Reddit Stocks and Reddit Crypto, an inherited thread-context mention weighs 0.1 as much as an explicit one, in volume and in the trend part. On X, a reply that takes its asset from its parent weighs 1.0.\n- Reddit caps the weighted mentions, scaled to 7 days, at 5 times the number of distinct authors in the period. Only authors of explicit mentions count. The cap applies to the total, not to each author: two authors with 9 and 1 mentions count the same as 5 and 5. Upvotes drop by the same share. The cap applies only with a known, positive author count. `mentions` does not change.\n- Sectors and countries on Reddit Stocks sum the inputs of their stocks, with each author counted once for the cap. So a sector with one ticker shows that ticker's Buzz Score.\n- Polymarket scales trades and volume to 7 days and traders by the square root of that factor. It uses the daily average of liquidity. Traders count once per period. Equal daily trades, volume and liquidity give an equal Buzz Score for any period if the trader input matches. If the same wallets trade every day, a longer period scores lower. If new wallets trade every day, it scores higher. On every endpoint, momentum compares the newest 3 UTC days with the 3 before. Today is scaled up. A missing day counts as 0. A day or period without trades scores 0.\n- `total_liquidity` sums the daily balances over the period. 7 days at USD 200,000 give 1,400,000.\n\n| Platform | Inputs |\n|----------|--------|\n| Reddit Stocks, Reddit Crypto | mentions with inherited ones at 0.1, upvotes per mention, subreddit spread, trend part. Author cap. |\n| X | mentions with replies at 1.0, likes per mention, author spread, trend part. No author cap. |\n| News | mentions, source spread, trend part. No engagement. |\n| Polymarket | trades, volume, traders, markets, daily average liquidity, momentum |\n\n## Periods and filters\n\n- Set the period with `from` and `to`, as UTC days in the form `YYYY-MM-DD`. Both days count. Without them, `/trending` and `/market-sentiment` show today. `/stock/{ticker}` and `/compare` show the last 7 days.\n- Today's values change until the UTC day ends.\n- Your plan sets how far back a period can start. An earlier start returns `403`, even for a single day.\n- A period that starts before the platform's first day of data returns `422`. The API never shortens a period.\n- List endpoints take `limit` and `offset`. `/search` takes only `limit`. An `offset` past the end returns an empty list.\n- On stock platforms, `type=stock` or `type=etf` limits `/trending` to one asset type.\n- Only the News endpoints `/trending`, `/trending/sectors` and `/trending/countries` take `source`. Every other News endpoint except `/health` returns `422` for it. The other platforms ignore it.\n\n## Limits and errors\n\n- Free keys allow 250 requests per month, 100 per minute and 30 days of history. The `X-RateLimit-*` headers show what is left.\n- After a per-minute `429`, wait the number of seconds in `Retry-After`. After a monthly `429`, wait until `X-RateLimit-Reset-Monthly`.\n- These errors use no monthly quota: `400`, `422`, `429`, `5xx`, a `403` for a plan limit and a `404` for an unsupported asset.\n- An error response is JSON with a `detail` field. It holds a message, a list of invalid inputs or an object with a `message`.\n- Every response has an `X-Request-ID` header. Include it when you contact [support@adanos.com](mailto:support@adanos.com).\n",
+    "description": "\nThe Adanos API measures how much attention stocks get on Reddit, X/Twitter, financial news and Polymarket. On Reddit, it also measures crypto tokens. It supports more than 50,000 stock tickers. A separate endpoint scores the sentiment of a financial text you send.\n\nThe API reports three measures. Buzz Score rates the attention an asset gets. Trend shows whether activity rises or falls. Sentiment shows whether mentions or market prices are bullish or bearish.\n\nFor AI agents, [`/llms.txt`](/llms.txt) describes the whole API in plain text.\n\n## Quickstart\n\n1. Create a free API key at [adanos.com/register](https://adanos.com/register). Store it in the environment variable `ADANOS_API_KEY`, not in browser code or public repositories.\n2. Send it in the `X-API-Key` header. This call returns the three stocks or ETFs with the most Reddit attention today. The response below is shortened.\n\n```bash\ncurl \"https://api.adanos.com/reddit/stocks/v1/trending?limit=3\" \\\n  -H \"X-API-Key: $ADANOS_API_KEY\"\n```\n\n```json\n[\n  {\n    \"ticker\": \"TSLA\",\n    \"company_name\": \"Tesla, Inc.\",\n    \"buzz_score\": 87.5,\n    \"trend\": \"rising\",\n    \"sentiment_score\": 0.23\n  }\n]\n```\n\n## Platforms\n\n| Platform | Base path |\n|----------|-----------|\n| Reddit Stocks | `/reddit/stocks/v1` |\n| X/Twitter Stocks | `/x/stocks/v1` |\n| News Stocks | `/news/stocks/v1` |\n| Polymarket Stocks | `/polymarket/stocks/v1` |\n| Reddit Crypto | `/reddit/crypto/v1` |\n| Finance Sentiment | `/sentiment/v1` |\n\nEach stock platform offers `/trending`, `/stock/{ticker}`, `/compare`, `/search` and `/market-sentiment`.\n\n## Key metrics\n\n| Field | Meaning |\n|-------|---------|\n| `buzz_score` | Attention on one platform, from 0 to 100. See Buzz Score. |\n| `sentiment_score` | Average sentiment, from -1 bearish to +1 bullish. It is `null` without a rated mention. On Polymarket, it comes from market prices and is `null` without directional evidence, except on `/market-sentiment`, which returns `0` then. |\n| `bullish_pct`, `bearish_pct` | Percent of rated mentions that are bullish or bearish. Neutral mentions count toward the total, so the two can add up to less than 100. On Polymarket, each is a percent of classified market observations, one per market and UTC day. |\n| `trend` | Direction of activity: `rising`, `falling` or `stable`. See Trend. |\n\nA `null` value means the API has no value for the field, for example because the asset has no data in the period. Each field says when it can be `null`.\n\n## Trend\n\n`trend` is the direction of activity, not of price or sentiment.\n\n- It compares the newest 3 UTC days with the 3 before, whatever the period. The other fields cover the period. With `to` in the past, the comparison ends at `to`, even when it starts before `from`.\n- Today's data so far is scaled to a full day: 20 mentions by 12:00 UTC count as 40. All other inputs are scaled the same way. The 3 earlier days stay full days.\n- Each input is the newer value divided by the older one. A rise from 0 counts as 1.5. Zero on both sides counts as 1.0.\n- The weighted sum of the inputs gives `rising` above 1.10 and `falling` below 0.90. Any other sum gives `stable`.\n- One new mention after days without mentions can give `rising`.\n\n| Platform | Weights |\n|----------|---------|\n| Reddit Stocks, Reddit Crypto | mentions 60%, upvotes 25%, subreddits 15% |\n| X | mentions 60%, likes 25%, authors 15% |\n| News | mentions 60%, sources 40%. News has no engagement. |\n| Polymarket | trades 40%, volume 25%, traded markets 15%, liquidity 10%, a constant 1.0 weighted at 10%. Trader counts are not an input. |\n\n## Buzz Score\n\n`buzz_score` rates the attention an asset, sector or country gets in the period, from 0 to 100. It does not rate sentiment. Above 50 it rises more slowly toward 100. For the market `buzz_score`, see `/market-sentiment`.\n\n- On Reddit, X and News, the trend part compares the newer half of the period with the older by the clock: 7 days compare the last 72 hours with the 72 before, 2 days the last 24 with the first day. Each half gets 2 extra mentions, so single mentions change little. One day has no trend part. `trend` compares 3 days with 3, so the Buzz Score can rise while `trend` is `stable`.\n- On Reddit Stocks and Reddit Crypto, an inherited thread-context mention weighs 0.1 as much as an explicit one, in volume and in the trend part. On X, a reply that takes its asset from its parent weighs 1.0.\n- Reddit caps the weighted mentions, scaled to 7 days, at 5 times the number of distinct authors in the period. Only authors of explicit mentions count. The cap applies to the total, not to each author: two authors with 9 and 1 mentions count the same as 5 and 5. Upvotes drop by the same share. The cap applies only with a known, positive author count. `mentions` does not change.\n- Sectors and countries on Reddit Stocks sum the inputs of their stocks, with each author counted once for the cap. So a sector with one ticker shows that ticker's Buzz Score.\n- Polymarket scales trades and volume to 7 days and traders by the square root of that factor. It uses the daily average of liquidity. Traders count once per period. Equal daily trades, volume and liquidity give an equal Buzz Score for any period if the trader input matches. If the same wallets trade every day, a longer period scores lower. If new wallets trade every day, it scores higher. On every endpoint, momentum compares the newest 3 UTC days with the 3 before. Today is scaled up. A missing day counts as 0. A day or period without trades scores 0.\n- `total_liquidity` sums the daily balances over the period. 7 days at USD 200,000 give 1,400,000.\n\n| Platform | Inputs |\n|----------|--------|\n| Reddit Stocks, Reddit Crypto | mentions with inherited ones at 0.1, upvotes per mention, subreddit spread, trend part. Author cap. |\n| X | mentions with replies at 1.0, likes per mention, author spread, trend part. No author cap. |\n| News | mentions, source spread, trend part. No engagement. |\n| Polymarket | trades, volume, traders, markets, daily average liquidity, momentum |\n\n## Periods and filters\n\n- Set the period with `from` and `to`, as UTC days in the form `YYYY-MM-DD`. Both days count. Without them, `/trending` and `/market-sentiment` show today. `/stock/{ticker}` and `/compare` show the last 7 days.\n- Today's values change until the UTC day ends.\n- Your plan sets how far back a period can start. An earlier start returns `403`, even for a single day.\n- A period that starts before the platform's first day of data returns `422`. The API never shortens a period.\n- List endpoints take `limit` and `offset`. `/search` takes only `limit`. An `offset` past the end returns an empty list.\n- On stock platforms, `type=stock` or `type=etf` limits `/trending` to one asset type.\n- Only the News endpoints `/trending`, `/trending/sectors` and `/trending/countries` take `source`. Every other News endpoint except `/health` returns `422` for it. The other platforms ignore it.\n\n## Limits and errors\n\n- Free keys allow 250 requests per month, 100 per minute and 30 days of history. The `X-RateLimit-*` headers show what is left.\n- After a per-minute `429`, wait the number of seconds in `Retry-After`. After a monthly `429`, wait until `X-RateLimit-Reset-Monthly`.\n- These errors use no monthly quota: `400`, `422`, `429`, `5xx`, a `403` for a plan limit and a `404` for an unsupported asset.\n- An error response is JSON with a `detail` field. It holds a message, a list of invalid inputs or an object with a `message`.\n- Every response has an `X-Request-ID` header. Include it when you contact [support@adanos.com](mailto:support@adanos.com).\n",
     "termsOfService": "https://adanos.com/terms",
     "contact": {
       "name": "API Support",
-      "url": "https://api.adanos.com/",
+      "url": "https://adanos.com/support",
       "email": "support@adanos.com"
     },
     "license": {
       "name": "MIT (OpenAPI document only)",
       "url": "https://opensource.org/licenses/MIT"
     },
-    "version": "1.58.2"
+    "version": "1.60.1"
   },
   "servers": [
     {
@@ -2004,11 +2004,11 @@
             "required": true,
             "schema": {
               "type": "string",
-              "pattern": "^\\$?(?:[A-Za-z0-9]{1,8}[.-][A-Za-z]|[A-Za-z0-9]{0}[A-Za-z][A-Za-z0-9]{0,9}|[A-Za-z0-9]{1}[A-Za-z][A-Za-z0-9]{0,8}|[A-Za-z0-9]{2}[A-Za-z][A-Za-z0-9]{0,7}|[A-Za-z0-9]{3}[A-Za-z][A-Za-z0-9]{0,6}|[A-Za-z0-9]{4}[A-Za-z][A-Za-z0-9]{0,5}|[A-Za-z0-9]{5}[A-Za-z][A-Za-z0-9]{0,4}|[A-Za-z0-9]{6}[A-Za-z][A-Za-z0-9]{0,3}|[A-Za-z0-9]{7}[A-Za-z][A-Za-z0-9]{0,2}|[A-Za-z0-9]{8}[A-Za-z][A-Za-z0-9]{0,1}|[A-Za-z0-9]{9}[A-Za-z][A-Za-z0-9]{0,0}|[0-9]{3,10})$",
-              "description": "Stock or ETF ticker, such as `TSLA` or `BRK.A`. Case and a leading `$` are ignored.",
+              "pattern": "^(?:[A-Za-z0-9]{1,8}[.-][A-Za-z]|[A-Za-z0-9]{0}[A-Za-z][A-Za-z0-9]{0,9}|[A-Za-z0-9]{1}[A-Za-z][A-Za-z0-9]{0,8}|[A-Za-z0-9]{2}[A-Za-z][A-Za-z0-9]{0,7}|[A-Za-z0-9]{3}[A-Za-z][A-Za-z0-9]{0,6}|[A-Za-z0-9]{4}[A-Za-z][A-Za-z0-9]{0,5}|[A-Za-z0-9]{5}[A-Za-z][A-Za-z0-9]{0,4}|[A-Za-z0-9]{6}[A-Za-z][A-Za-z0-9]{0,3}|[A-Za-z0-9]{7}[A-Za-z][A-Za-z0-9]{0,2}|[A-Za-z0-9]{8}[A-Za-z][A-Za-z0-9]{0,1}|[A-Za-z0-9]{9}[A-Za-z][A-Za-z0-9]{0,0}|[0-9]{3,10})$",
+              "description": "Stock or ETF ticker, such as `TSLA` or `BRK.A`. Case is ignored. A value with a `$`, such as `$TSLA`, returns `422`.",
               "title": "Ticker"
             },
-            "description": "Stock or ETF ticker, such as `TSLA` or `BRK.A`. Case and a leading `$` are ignored."
+            "description": "Stock or ETF ticker, such as `TSLA` or `BRK.A`. Case is ignored. A value with a `$`, such as `$TSLA`, returns `422`."
           },
           {
             "name": "from",
@@ -2959,11 +2959,11 @@
             "required": true,
             "schema": {
               "type": "string",
-              "pattern": "^\\$?(?:[A-Za-z0-9]{1,8}[.-][A-Za-z]|[A-Za-z0-9]{0}[A-Za-z][A-Za-z0-9]{0,9}|[A-Za-z0-9]{1}[A-Za-z][A-Za-z0-9]{0,8}|[A-Za-z0-9]{2}[A-Za-z][A-Za-z0-9]{0,7}|[A-Za-z0-9]{3}[A-Za-z][A-Za-z0-9]{0,6}|[A-Za-z0-9]{4}[A-Za-z][A-Za-z0-9]{0,5}|[A-Za-z0-9]{5}[A-Za-z][A-Za-z0-9]{0,4}|[A-Za-z0-9]{6}[A-Za-z][A-Za-z0-9]{0,3}|[A-Za-z0-9]{7}[A-Za-z][A-Za-z0-9]{0,2}|[A-Za-z0-9]{8}[A-Za-z][A-Za-z0-9]{0,1}|[A-Za-z0-9]{9}[A-Za-z][A-Za-z0-9]{0,0}|[0-9]{3,10})$",
-              "description": "Stock or ETF ticker, such as `TSLA` or `BRK.A`. Case and a leading `$` are ignored.",
+              "pattern": "^(?:[A-Za-z0-9]{1,8}[.-][A-Za-z]|[A-Za-z0-9]{0}[A-Za-z][A-Za-z0-9]{0,9}|[A-Za-z0-9]{1}[A-Za-z][A-Za-z0-9]{0,8}|[A-Za-z0-9]{2}[A-Za-z][A-Za-z0-9]{0,7}|[A-Za-z0-9]{3}[A-Za-z][A-Za-z0-9]{0,6}|[A-Za-z0-9]{4}[A-Za-z][A-Za-z0-9]{0,5}|[A-Za-z0-9]{5}[A-Za-z][A-Za-z0-9]{0,4}|[A-Za-z0-9]{6}[A-Za-z][A-Za-z0-9]{0,3}|[A-Za-z0-9]{7}[A-Za-z][A-Za-z0-9]{0,2}|[A-Za-z0-9]{8}[A-Za-z][A-Za-z0-9]{0,1}|[A-Za-z0-9]{9}[A-Za-z][A-Za-z0-9]{0,0}|[0-9]{3,10})$",
+              "description": "Stock or ETF ticker, such as `TSLA` or `BRK.A`. Case is ignored. A value with a `$`, such as `$TSLA`, returns `422`.",
               "title": "Ticker"
             },
-            "description": "Stock or ETF ticker, such as `TSLA` or `BRK.A`. Case and a leading `$` are ignored."
+            "description": "Stock or ETF ticker, such as `TSLA` or `BRK.A`. Case is ignored. A value with a `$`, such as `$TSLA`, returns `422`."
           }
         ],
         "responses": {
@@ -3376,13 +3376,13 @@
             "required": true,
             "schema": {
               "type": "string",
-              "description": "Up to 10 tickers, comma-separated. A repeated ticker counts once toward the limit of 10, even in another spelling such as `$tsla`.",
+              "description": "Up to 10 tickers, comma-separated. A repeated ticker counts once toward the limit of 10, even in another spelling such as `tsla`. An entry with a `$`, such as `$TSLA`, gets a zero row.",
               "examples": [
                 "TSLA,NVDA,AMD"
               ],
               "title": "Tickers"
             },
-            "description": "Up to 10 tickers, comma-separated. A repeated ticker counts once toward the limit of 10, even in another spelling such as `$tsla`."
+            "description": "Up to 10 tickers, comma-separated. A repeated ticker counts once toward the limit of 10, even in another spelling such as `tsla`. An entry with a `$`, such as `$TSLA`, gets a zero row."
           }
         ],
         "responses": {
@@ -4422,11 +4422,11 @@
             "required": true,
             "schema": {
               "type": "string",
-              "pattern": "^\\$?(?:[A-Za-z0-9]{1,8}[.-][A-Za-z]|[A-Za-z0-9]{0}[A-Za-z][A-Za-z0-9]{0,9}|[A-Za-z0-9]{1}[A-Za-z][A-Za-z0-9]{0,8}|[A-Za-z0-9]{2}[A-Za-z][A-Za-z0-9]{0,7}|[A-Za-z0-9]{3}[A-Za-z][A-Za-z0-9]{0,6}|[A-Za-z0-9]{4}[A-Za-z][A-Za-z0-9]{0,5}|[A-Za-z0-9]{5}[A-Za-z][A-Za-z0-9]{0,4}|[A-Za-z0-9]{6}[A-Za-z][A-Za-z0-9]{0,3}|[A-Za-z0-9]{7}[A-Za-z][A-Za-z0-9]{0,2}|[A-Za-z0-9]{8}[A-Za-z][A-Za-z0-9]{0,1}|[A-Za-z0-9]{9}[A-Za-z][A-Za-z0-9]{0,0}|[0-9]{3,10})$",
-              "description": "Stock or ETF ticker, such as `TSLA` or `BRK.A`. Case and a leading `$` are ignored.",
+              "pattern": "^(?:[A-Za-z0-9]{1,8}[.-][A-Za-z]|[A-Za-z0-9]{0}[A-Za-z][A-Za-z0-9]{0,9}|[A-Za-z0-9]{1}[A-Za-z][A-Za-z0-9]{0,8}|[A-Za-z0-9]{2}[A-Za-z][A-Za-z0-9]{0,7}|[A-Za-z0-9]{3}[A-Za-z][A-Za-z0-9]{0,6}|[A-Za-z0-9]{4}[A-Za-z][A-Za-z0-9]{0,5}|[A-Za-z0-9]{5}[A-Za-z][A-Za-z0-9]{0,4}|[A-Za-z0-9]{6}[A-Za-z][A-Za-z0-9]{0,3}|[A-Za-z0-9]{7}[A-Za-z][A-Za-z0-9]{0,2}|[A-Za-z0-9]{8}[A-Za-z][A-Za-z0-9]{0,1}|[A-Za-z0-9]{9}[A-Za-z][A-Za-z0-9]{0,0}|[0-9]{3,10})$",
+              "description": "Stock or ETF ticker, such as `TSLA` or `BRK.A`. Case is ignored. A value with a `$`, such as `$TSLA`, returns `422`.",
               "title": "Ticker"
             },
-            "description": "Stock or ETF ticker, such as `TSLA` or `BRK.A`. Case and a leading `$` are ignored."
+            "description": "Stock or ETF ticker, such as `TSLA` or `BRK.A`. Case is ignored. A value with a `$`, such as `$TSLA`, returns `422`."
           },
           {
             "name": "from",
@@ -5974,11 +5974,11 @@
             "required": true,
             "schema": {
               "type": "string",
-              "pattern": "^\\$?[A-Za-z0-9]{1,20}$",
-              "description": "Crypto symbol, such as `BTC` or `ETH`. Case and one leading `$` are ignored.",
+              "pattern": "^[A-Za-z0-9]{1,20}$",
+              "description": "Crypto symbol, such as `BTC` or `ETH`. Case is ignored. A value with a `$`, such as `$BTC`, returns `422`.",
               "title": "Symbol"
             },
-            "description": "Crypto symbol, such as `BTC` or `ETH`. Case and one leading `$` are ignored."
+            "description": "Crypto symbol, such as `BTC` or `ETH`. Case is ignored. A value with a `$`, such as `$BTC`, returns `422`."
           },
           {
             "name": "from",
@@ -6968,13 +6968,13 @@
             "required": true,
             "schema": {
               "type": "string",
-              "description": "Up to 10 symbols, comma-separated. Case and one leading `$` are ignored, as on `/token/{symbol}`. A repeated symbol counts once toward the limit of 10, even in another spelling such as `$btc`. An entry that `/token/{symbol}` would refuse, such as `BTC-USD`, `Z$QX` or `$$ZQX`, gets a zero row under its own spelling. Only its ASCII letters are upper-cased. Such an entry keeps a leading `$`, so `$BTC-USD` and `BTC-USD` are two rows. The API drops empty entries and entries of only `$`.",
+              "description": "Up to 10 symbols, comma-separated. A repeated symbol counts once toward the limit of 10, even in another spelling such as `btc`. An entry that `/token/{symbol}` would refuse, such as `BTC-USD` or `$BTC`, gets a zero row under its own spelling. Only its ASCII letters are upper-cased. The API drops empty entries.",
               "examples": [
                 "BTC,ETH,SOL"
               ],
               "title": "Symbols"
             },
-            "description": "Up to 10 symbols, comma-separated. Case and one leading `$` are ignored, as on `/token/{symbol}`. A repeated symbol counts once toward the limit of 10, even in another spelling such as `$btc`. An entry that `/token/{symbol}` would refuse, such as `BTC-USD`, `Z$QX` or `$$ZQX`, gets a zero row under its own spelling. Only its ASCII letters are upper-cased. Such an entry keeps a leading `$`, so `$BTC-USD` and `BTC-USD` are two rows. The API drops empty entries and entries of only `$`."
+            "description": "Up to 10 symbols, comma-separated. A repeated symbol counts once toward the limit of 10, even in another spelling such as `btc`. An entry that `/token/{symbol}` would refuse, such as `BTC-USD` or `$BTC`, gets a zero row under its own spelling. Only its ASCII letters are upper-cased. The API drops empty entries."
           }
         ],
         "responses": {
@@ -8008,11 +8008,11 @@
             "required": true,
             "schema": {
               "type": "string",
-              "pattern": "^\\$?[A-Za-z0-9]{1,20}$",
-              "description": "Crypto symbol, such as `BTC` or `ETH`. Case and one leading `$` are ignored.",
+              "pattern": "^[A-Za-z0-9]{1,20}$",
+              "description": "Crypto symbol, such as `BTC` or `ETH`. Case is ignored. A value with a `$`, such as `$BTC`, returns `422`.",
               "title": "Symbol"
             },
-            "description": "Crypto symbol, such as `BTC` or `ETH`. Case and one leading `$` are ignored."
+            "description": "Crypto symbol, such as `BTC` or `ETH`. Case is ignored. A value with a `$`, such as `$BTC`, returns `422`."
           },
           {
             "name": "from",
@@ -9895,14 +9895,14 @@
             "required": true,
             "schema": {
               "type": "string",
-              "pattern": "^\\$?(?:[A-Za-z0-9]{1,8}[.-][A-Za-z]|[A-Za-z0-9]{0}[A-Za-z][A-Za-z0-9]{0,9}|[A-Za-z0-9]{1}[A-Za-z][A-Za-z0-9]{0,8}|[A-Za-z0-9]{2}[A-Za-z][A-Za-z0-9]{0,7}|[A-Za-z0-9]{3}[A-Za-z][A-Za-z0-9]{0,6}|[A-Za-z0-9]{4}[A-Za-z][A-Za-z0-9]{0,5}|[A-Za-z0-9]{5}[A-Za-z][A-Za-z0-9]{0,4}|[A-Za-z0-9]{6}[A-Za-z][A-Za-z0-9]{0,3}|[A-Za-z0-9]{7}[A-Za-z][A-Za-z0-9]{0,2}|[A-Za-z0-9]{8}[A-Za-z][A-Za-z0-9]{0,1}|[A-Za-z0-9]{9}[A-Za-z][A-Za-z0-9]{0,0}|[0-9]{3,10})$",
-              "description": "Stock or ETF ticker, such as `TSLA` or `BRK.A`. Case and a leading `$` are ignored.",
+              "pattern": "^(?=[A-Za-z0-9.]{1,32}$)[A-Za-z0-9]+(?:\\.(?:[Aa][Ee]|[Aa][Ss]|[Aa][Tt]|[Aa][Xx]|[Bb][Aa]|[Bb][Dd]|[Bb][Hh]|[Bb][Kk]|[Bb][Oo]|[Bb][Rr]|[Bb][Ww]|[Cc][Aa]|[Cc][Ll]|[Cc][Nn]|[Cc][Oo]|[Dd][Ee]|[Dd][Uu]|[Ee][Ee]|[Ff]|[Gg][Hh]|[Hh][Aa]|[Hh][Ee]|[Hh][Kk]|[Hh][Mm]|[Hh][Rr]|[Ii][Cc]|[Ii][Rr]|[Ii][Ss]|[Jj][Kk]|[Jj][Oo]|[Kk][Ee]|[Kk][Ll]|[Kk][Qq]|[Kk][Ss]|[Kk][Ww]|[Ll]|[Ll][Jj]|[Ll][Kk]|[Ll][Ss]|[Ll][Tt]|[Ll][Vv]|[Mm][Aa]|[Mm][Cc]|[Mm][Ii]|[Mm][Uu]|[Mm][Ww]|[Mm][Xx]|[Nn][Ee]|[Nn][Gg]|[Nn][Ss]|[Nn][Zz]|[Oo][Ll]|[Oo][Mm]|[Pp][Aa]|[Pp][Ee]|[Pp][Kk]|[Pp][Rr]|[Pp][Ss]|[Qq][Aa]|[Rr][Oo]|[Ss][Aa]|[Ss][Aa][Uu]|[Ss][Gg]|[Ss][Ii]|[Ss][Nn]|[Ss][Ss]|[Ss][Tt]|[Ss][Ww]|[Ss][Zz]|[Tt]|[Tt][Aa]|[Tt][Oo]|[Tt][Ww]|[Tt][Ww][Oo]|[Tt][Zz]|[Uu][Gg]|[Uu][Ss]|[Vv]|[Vv][Ii]|[Vv][Nn]|[Ww][Aa]|[Zz][Mm]|[Zz][Ww]))?$(?![\\s\\S])",
+              "description": "Company or ETF key, such as `AAPL`, up to 32 characters: ASCII letters, digits and an optional country suffix. Case is ignored. A listing symbol works too: with its [suffix](https://adanos.com/ticker-database/country-suffixes/), such as `SAP.DE` or `PHG.US`, or without it. `GOOG` finds `GOOGL`, the former symbol `BK` finds `BNY`. `ticker` in the response is the key. The API returns `422` for cashtags, unknown suffixes and share classes such as `BRK.B`. It returns `404` for unknown or ambiguous symbols, retired suffixes such as `.V`, and US securities the API does not cover, such as the fund `PTY`.",
               "examples": [
                 "TSLA"
               ],
               "title": "Ticker"
             },
-            "description": "Stock or ETF ticker, such as `TSLA` or `BRK.A`. Case and a leading `$` are ignored."
+            "description": "Company or ETF key, such as `AAPL`, up to 32 characters: ASCII letters, digits and an optional country suffix. Case is ignored. A listing symbol works too: with its [suffix](https://adanos.com/ticker-database/country-suffixes/), such as `SAP.DE` or `PHG.US`, or without it. `GOOG` finds `GOOGL`, the former symbol `BK` finds `BNY`. `ticker` in the response is the key. The API returns `422` for cashtags, unknown suffixes and share classes such as `BRK.B`. It returns `404` for unknown or ambiguous symbols, retired suffixes such as `.V`, and US securities the API does not cover, such as the fund `PTY`."
           },
           {
             "name": "from",
@@ -10273,11 +10273,11 @@
             }
           },
           "503": {
-            "description": "The database is temporarily unavailable. If the API cannot check whether the asset is supported, it returns this error, never `404` or an empty result.",
+            "description": "The database or the lookup of company keys is temporarily unavailable. The API does not fall back to old keys. If the API cannot check whether the asset is supported, it returns this error, never `404` or an empty result.",
             "content": {
               "application/json": {
                 "example": {
-                  "detail": "Database temporarily unavailable"
+                  "detail": "X identity lookup unavailable"
                 },
                 "schema": {
                   "$ref": "#/components/schemas/ErrorResponse"
@@ -10299,7 +10299,7 @@
             }
           },
           "404": {
-            "description": "The ticker is not supported. For an otherwise valid request, an unsupported ticker gets this error whatever the period, `offset` or activity. A supported ticker without data gets `200` instead.",
+            "description": "The ticker is not supported: it is no key and no listing symbol of one company. For an otherwise valid request, an unsupported ticker gets this error whatever the period, `offset` or activity. A supported ticker without data gets `200` instead.",
             "content": {
               "application/json": {
                 "example": {
@@ -10848,11 +10848,11 @@
             "required": true,
             "schema": {
               "type": "string",
-              "pattern": "^\\$?(?:[A-Za-z0-9]{1,8}[.-][A-Za-z]|[A-Za-z0-9]{0}[A-Za-z][A-Za-z0-9]{0,9}|[A-Za-z0-9]{1}[A-Za-z][A-Za-z0-9]{0,8}|[A-Za-z0-9]{2}[A-Za-z][A-Za-z0-9]{0,7}|[A-Za-z0-9]{3}[A-Za-z][A-Za-z0-9]{0,6}|[A-Za-z0-9]{4}[A-Za-z][A-Za-z0-9]{0,5}|[A-Za-z0-9]{5}[A-Za-z][A-Za-z0-9]{0,4}|[A-Za-z0-9]{6}[A-Za-z][A-Za-z0-9]{0,3}|[A-Za-z0-9]{7}[A-Za-z][A-Za-z0-9]{0,2}|[A-Za-z0-9]{8}[A-Za-z][A-Za-z0-9]{0,1}|[A-Za-z0-9]{9}[A-Za-z][A-Za-z0-9]{0,0}|[0-9]{3,10})$",
-              "description": "Stock or ETF ticker, such as `TSLA` or `BRK.A`. Case and a leading `$` are ignored.",
+              "pattern": "^(?=[A-Za-z0-9.]{1,32}$)[A-Za-z0-9]+(?:\\.(?:[Aa][Ee]|[Aa][Ss]|[Aa][Tt]|[Aa][Xx]|[Bb][Aa]|[Bb][Dd]|[Bb][Hh]|[Bb][Kk]|[Bb][Oo]|[Bb][Rr]|[Bb][Ww]|[Cc][Aa]|[Cc][Ll]|[Cc][Nn]|[Cc][Oo]|[Dd][Ee]|[Dd][Uu]|[Ee][Ee]|[Ff]|[Gg][Hh]|[Hh][Aa]|[Hh][Ee]|[Hh][Kk]|[Hh][Mm]|[Hh][Rr]|[Ii][Cc]|[Ii][Rr]|[Ii][Ss]|[Jj][Kk]|[Jj][Oo]|[Kk][Ee]|[Kk][Ll]|[Kk][Qq]|[Kk][Ss]|[Kk][Ww]|[Ll]|[Ll][Jj]|[Ll][Kk]|[Ll][Ss]|[Ll][Tt]|[Ll][Vv]|[Mm][Aa]|[Mm][Cc]|[Mm][Ii]|[Mm][Uu]|[Mm][Ww]|[Mm][Xx]|[Nn][Ee]|[Nn][Gg]|[Nn][Ss]|[Nn][Zz]|[Oo][Ll]|[Oo][Mm]|[Pp][Aa]|[Pp][Ee]|[Pp][Kk]|[Pp][Rr]|[Pp][Ss]|[Qq][Aa]|[Rr][Oo]|[Ss][Aa]|[Ss][Aa][Uu]|[Ss][Gg]|[Ss][Ii]|[Ss][Nn]|[Ss][Ss]|[Ss][Tt]|[Ss][Ww]|[Ss][Zz]|[Tt]|[Tt][Aa]|[Tt][Oo]|[Tt][Ww]|[Tt][Ww][Oo]|[Tt][Zz]|[Uu][Gg]|[Uu][Ss]|[Vv]|[Vv][Ii]|[Vv][Nn]|[Ww][Aa]|[Zz][Mm]|[Zz][Ww]))?$(?![\\s\\S])",
+              "description": "Company or ETF key, such as `AAPL`, up to 32 characters: ASCII letters, digits and an optional country suffix. Case is ignored. A listing symbol works too: with its [suffix](https://adanos.com/ticker-database/country-suffixes/), such as `SAP.DE` or `PHG.US`, or without it. `GOOG` finds `GOOGL`, the former symbol `BK` finds `BNY`. `ticker` in the response is the key. The API returns `422` for cashtags, unknown suffixes and share classes such as `BRK.B`. It returns `404` for unknown or ambiguous symbols, retired suffixes such as `.V`, and US securities the API does not cover, such as the fund `PTY`.",
               "title": "Ticker"
             },
-            "description": "Stock or ETF ticker, such as `TSLA` or `BRK.A`. Case and a leading `$` are ignored."
+            "description": "Company or ETF key, such as `AAPL`, up to 32 characters: ASCII letters, digits and an optional country suffix. Case is ignored. A listing symbol works too: with its [suffix](https://adanos.com/ticker-database/country-suffixes/), such as `SAP.DE` or `PHG.US`, or without it. `GOOG` finds `GOOGL`, the former symbol `BK` finds `BNY`. `ticker` in the response is the key. The API returns `422` for cashtags, unknown suffixes and share classes such as `BRK.B`. It returns `404` for unknown or ambiguous symbols, retired suffixes such as `.V`, and US securities the API does not cover, such as the fund `PTY`."
           }
         ],
         "responses": {
@@ -11265,18 +11265,18 @@
             "required": true,
             "schema": {
               "type": "string",
-              "description": "Up to 10 tickers, comma-separated. A repeated ticker counts once toward the limit of 10, even in another spelling such as `$tsla`.",
+              "description": "Up to 10 keys or listing symbols, comma-separated, as on `/stock/{ticker}`. A listing symbol gets the row of its company or ETF, so `GOOG` and `GOOGL` share one row. Case is ignored. An entry that names no company or ETF gets a zero row without a name. So does an entry that is not a valid key, such as `BAD!` or `$TSLA`. A repeated entry counts once toward the limit of 10. Another spelling of the same company, such as `TSLA.US`, counts again.",
               "examples": [
                 "TSLA,NVDA,AMD"
               ],
               "title": "Tickers"
             },
-            "description": "Up to 10 tickers, comma-separated. A repeated ticker counts once toward the limit of 10, even in another spelling such as `$tsla`."
+            "description": "Up to 10 keys or listing symbols, comma-separated, as on `/stock/{ticker}`. A listing symbol gets the row of its company or ETF, so `GOOG` and `GOOGL` share one row. Case is ignored. An entry that names no company or ETF gets a zero row without a name. So does an entry that is not a valid key, such as `BAD!` or `$TSLA`. A repeated entry counts once toward the limit of 10. Another spelling of the same company, such as `TSLA.US`, counts again."
           }
         ],
         "responses": {
           "200": {
-            "description": "One row per ticker, highest `buzz_score` first. The API sorts ties by ticker in ascending order.\n\nAn entry without activity in the period gets a zero row. An unknown or unsupported entry gets a zero row without a name. `/search` shows which entries are supported. In a zero row, `sentiment_score`, `bullish_pct` and `bearish_pct` are `null`.\n\nA row never shows the data of another asset. The API never fails the whole request because of one entry. If the API cannot check which entries are supported, it returns an error instead of zero rows.",
+            "description": "One row per company or ETF, highest `buzz_score` first. Entries that name the same company or ETF share one row under its key. The API sorts ties by ticker in ascending order.\n\nAn entry without activity in the period gets a zero row. An unknown or unsupported entry gets a zero row without a name. `/search` shows which entries are supported. In a zero row, `sentiment_score`, `bullish_pct` and `bearish_pct` are `null`.\n\nA row never shows the data of another asset. The API never fails the whole request because of one entry. If the API cannot check which entries are supported, it returns an error instead of zero rows.",
             "content": {
               "application/json": {
                 "schema": {
@@ -11562,11 +11562,11 @@
             }
           },
           "503": {
-            "description": "The database is temporarily unavailable.",
+            "description": "The database or the lookup of company keys is temporarily unavailable. The API does not fall back to old keys.",
             "content": {
               "application/json": {
                 "example": {
-                  "detail": "Database temporarily unavailable"
+                  "detail": "X identity lookup unavailable"
                 },
                 "schema": {
                   "$ref": "#/components/schemas/ErrorResponse"
@@ -11655,7 +11655,7 @@
           "X/Twitter Stocks"
         ],
         "summary": "Search stocks",
-        "description": "Finds stocks and ETFs by ticker, company name or alias.",
+        "description": "Finds stocks and ETFs by ticker, company name, alias or listing symbol.",
         "operationId": "searchXStocks",
         "security": [
           {
@@ -11671,13 +11671,13 @@
               "type": "string",
               "minLength": 1,
               "maxLength": 100,
-              "description": "Ticker, name or alias, up to 100 characters. A `$` is ignored. A single character matches only an exact ticker.",
+              "description": "Ticker, name, alias or listing symbol, up to 100 characters. A `$` is ignored. A single character matches only an exact ticker. A dot and a hyphen before a one-letter share class match each other, so `ZSA.A` also finds the listing `ZSA-A`. The rule does not apply when another security, such as another share class or an ETF, uses the requested spelling.",
               "examples": [
                 "tesla"
               ],
               "title": "Q"
             },
-            "description": "Ticker, name or alias, up to 100 characters. A `$` is ignored. A single character matches only an exact ticker."
+            "description": "Ticker, name, alias or listing symbol, up to 100 characters. A `$` is ignored. A single character matches only an exact ticker. A dot and a hyphen before a one-letter share class match each other, so `ZSA.A` also finds the listing `ZSA-A`. The rule does not apply when another security, such as another share class or an ETF, uses the requested spelling."
           },
           {
             "name": "limit",
@@ -11699,7 +11699,7 @@
         ],
         "responses": {
           "200": {
-            "description": "`results` lists the matches. An exact ticker match with mentions in the last 7 UTC days, today included, comes first. The other matches follow, ordered by mentions, then match strength, then ticker. The API sorts all matches before it applies `limit`.",
+            "description": "`results` lists the matches. An exact ticker match with mentions in the last 7 UTC days, today included, comes first. The other matches follow, ordered by mentions, then match strength, then ticker. The API sorts all matches before it applies `limit`.\n\nA search for a symbol a company used before finds that company too. The company that uses the symbol today comes first, then the one that used it before, each also without recent activity. If no company uses the symbol today, the one that used it before comes first. The other matches follow.",
             "content": {
               "application/json": {
                 "schema": {
@@ -11912,11 +11912,11 @@
             }
           },
           "503": {
-            "description": "The database is temporarily unavailable.",
+            "description": "The database or the lookup of company keys is temporarily unavailable. The API does not fall back to old keys.",
             "content": {
               "application/json": {
                 "example": {
-                  "detail": "Database temporarily unavailable"
+                  "detail": "X identity lookup unavailable"
                 },
                 "schema": {
                   "$ref": "#/components/schemas/ErrorResponse"
@@ -12289,15 +12289,15 @@
             "required": true,
             "schema": {
               "type": "string",
-              "pattern": "^\\$?(?:[A-Za-z0-9]{1,8}[.-][A-Za-z]|[A-Za-z0-9]{0}[A-Za-z][A-Za-z0-9]{0,9}|[A-Za-z0-9]{1}[A-Za-z][A-Za-z0-9]{0,8}|[A-Za-z0-9]{2}[A-Za-z][A-Za-z0-9]{0,7}|[A-Za-z0-9]{3}[A-Za-z][A-Za-z0-9]{0,6}|[A-Za-z0-9]{4}[A-Za-z][A-Za-z0-9]{0,5}|[A-Za-z0-9]{5}[A-Za-z][A-Za-z0-9]{0,4}|[A-Za-z0-9]{6}[A-Za-z][A-Za-z0-9]{0,3}|[A-Za-z0-9]{7}[A-Za-z][A-Za-z0-9]{0,2}|[A-Za-z0-9]{8}[A-Za-z][A-Za-z0-9]{0,1}|[A-Za-z0-9]{9}[A-Za-z][A-Za-z0-9]{0,0}|[0-9]{3,10})$",
-              "description": "Stock or ETF ticker, such as `TSLA` or `BRK.A`. Case and a leading `$` are ignored.",
+              "pattern": "^(?=[A-Za-z0-9.]{1,32}$)[A-Za-z0-9]+(?:\\.(?:[Aa][Ee]|[Aa][Ss]|[Aa][Tt]|[Aa][Xx]|[Bb][Aa]|[Bb][Dd]|[Bb][Hh]|[Bb][Kk]|[Bb][Oo]|[Bb][Rr]|[Bb][Ww]|[Cc][Aa]|[Cc][Ll]|[Cc][Nn]|[Cc][Oo]|[Dd][Ee]|[Dd][Uu]|[Ee][Ee]|[Ff]|[Gg][Hh]|[Hh][Aa]|[Hh][Ee]|[Hh][Kk]|[Hh][Mm]|[Hh][Rr]|[Ii][Cc]|[Ii][Rr]|[Ii][Ss]|[Jj][Kk]|[Jj][Oo]|[Kk][Ee]|[Kk][Ll]|[Kk][Qq]|[Kk][Ss]|[Kk][Ww]|[Ll]|[Ll][Jj]|[Ll][Kk]|[Ll][Ss]|[Ll][Tt]|[Ll][Vv]|[Mm][Aa]|[Mm][Cc]|[Mm][Ii]|[Mm][Uu]|[Mm][Ww]|[Mm][Xx]|[Nn][Ee]|[Nn][Gg]|[Nn][Ss]|[Nn][Zz]|[Oo][Ll]|[Oo][Mm]|[Pp][Aa]|[Pp][Ee]|[Pp][Kk]|[Pp][Rr]|[Pp][Ss]|[Qq][Aa]|[Rr][Oo]|[Ss][Aa]|[Ss][Aa][Uu]|[Ss][Gg]|[Ss][Ii]|[Ss][Nn]|[Ss][Ss]|[Ss][Tt]|[Ss][Ww]|[Ss][Zz]|[Tt]|[Tt][Aa]|[Tt][Oo]|[Tt][Ww]|[Tt][Ww][Oo]|[Tt][Zz]|[Uu][Gg]|[Uu][Ss]|[Vv]|[Vv][Ii]|[Vv][Nn]|[Ww][Aa]|[Zz][Mm]|[Zz][Ww]))?$(?![\\s\\S])",
+              "description": "Company or ETF key, such as `AAPL`, up to 32 characters: ASCII letters, digits and an optional country suffix. Case is ignored. A listing symbol works too: with its [suffix](https://adanos.com/ticker-database/country-suffixes/), such as `SAP.DE` or `PHG.US`, or without it. `GOOG` finds `GOOGL`, the former symbol `BK` finds `BNY`. `ticker` in the response is the key. The API returns `422` for cashtags, unknown suffixes and share classes such as `BRK.B`. It returns `404` for unknown or ambiguous symbols, retired suffixes such as `.V`, and US securities the API does not cover, such as the fund `PTY`.",
               "examples": [
                 "TSLA",
-                "BRK.A"
+                "NVDA"
               ],
               "title": "Ticker"
             },
-            "description": "Stock or ETF ticker, such as `TSLA` or `BRK.A`. Case and a leading `$` are ignored."
+            "description": "Company or ETF key, such as `AAPL`, up to 32 characters: ASCII letters, digits and an optional country suffix. Case is ignored. A listing symbol works too: with its [suffix](https://adanos.com/ticker-database/country-suffixes/), such as `SAP.DE` or `PHG.US`, or without it. `GOOG` finds `GOOGL`, the former symbol `BK` finds `BNY`. `ticker` in the response is the key. The API returns `422` for cashtags, unknown suffixes and share classes such as `BRK.B`. It returns `404` for unknown or ambiguous symbols, retired suffixes such as `.V`, and US securities the API does not cover, such as the fund `PTY`."
           },
           {
             "name": "from",
@@ -12676,11 +12676,11 @@
             }
           },
           "503": {
-            "description": "The database is temporarily unavailable. If the API cannot check whether the asset is supported, it returns this error, never `404` or an empty result.",
+            "description": "The database or the lookup of company keys is temporarily unavailable. The API does not fall back to old keys. If the API cannot check whether the asset is supported, it returns this error, never `404` or an empty result.",
             "content": {
               "application/json": {
                 "example": {
-                  "detail": "Database temporarily unavailable"
+                  "detail": "X identity lookup unavailable"
                 },
                 "schema": {
                   "$ref": "#/components/schemas/ErrorResponse"
@@ -12702,7 +12702,7 @@
             }
           },
           "404": {
-            "description": "The ticker is not supported. For an otherwise valid request, an unsupported ticker gets this error whatever the period, `offset` or activity. A supported ticker without data gets `200` instead.",
+            "description": "The ticker is not supported: it is no key and no listing symbol of one company. For an otherwise valid request, an unsupported ticker gets this error whatever the period, `offset` or activity. A supported ticker without data gets `200` instead.",
             "content": {
               "application/json": {
                 "example": {
@@ -14181,7 +14181,7 @@
             "schema": {
               "type": "string",
               "pattern": "^(?=[A-Za-z0-9.]{1,32}$)[A-Za-z0-9]+(?:\\.(?:[Aa][Ee]|[Aa][Ss]|[Aa][Tt]|[Aa][Xx]|[Bb][Aa]|[Bb][Dd]|[Bb][Hh]|[Bb][Kk]|[Bb][Oo]|[Bb][Rr]|[Bb][Ww]|[Cc][Aa]|[Cc][Ll]|[Cc][Nn]|[Cc][Oo]|[Dd][Ee]|[Dd][Uu]|[Ee][Ee]|[Ff]|[Gg][Hh]|[Hh][Aa]|[Hh][Ee]|[Hh][Kk]|[Hh][Mm]|[Hh][Rr]|[Ii][Cc]|[Ii][Rr]|[Ii][Ss]|[Jj][Kk]|[Jj][Oo]|[Kk][Ee]|[Kk][Ll]|[Kk][Qq]|[Kk][Ss]|[Kk][Ww]|[Ll]|[Ll][Jj]|[Ll][Kk]|[Ll][Ss]|[Ll][Tt]|[Ll][Vv]|[Mm][Aa]|[Mm][Cc]|[Mm][Ii]|[Mm][Uu]|[Mm][Ww]|[Mm][Xx]|[Nn][Ee]|[Nn][Gg]|[Nn][Ss]|[Nn][Zz]|[Oo][Ll]|[Oo][Mm]|[Pp][Aa]|[Pp][Ee]|[Pp][Kk]|[Pp][Rr]|[Pp][Ss]|[Qq][Aa]|[Rr][Oo]|[Ss][Aa]|[Ss][Aa][Uu]|[Ss][Gg]|[Ss][Ii]|[Ss][Nn]|[Ss][Ss]|[Ss][Tt]|[Ss][Ww]|[Ss][Zz]|[Tt]|[Tt][Aa]|[Tt][Oo]|[Tt][Ww]|[Tt][Ww][Oo]|[Tt][Zz]|[Uu][Gg]|[Uu][Ss]|[Vv]|[Vv][Ii]|[Vv][Nn]|[Ww][Aa]|[Zz][Mm]|[Zz][Ww]))?$(?![\\s\\S])",
-              "description": "Company or ETF key, such as `AAPL`, `BRK` or `ABX.DE`. Case is ignored. A key has up to 32 characters: ASCII letters, digits and an optional country suffix. A listing symbol with a country suffix works too, such as `SAP.DE` or `PHG.US` for a US listing. The response has the company or ETF key in `ticker`. The suffixes are in the [country suffix list](https://adanos.com/ticker-database/country-suffixes/). The API returns `422` for cashtags, unknown suffixes and share classes such as `BRK.B` or `BRK-B`. It returns `404` for a well-formed value without a match or with a retired suffix such as `.V` or `.TWO`.",
+              "description": "Company or ETF key, such as `AAPL`, up to 32 characters: ASCII letters, digits and an optional country suffix. Case is ignored. A listing symbol works too: with its [suffix](https://adanos.com/ticker-database/country-suffixes/), such as `SAP.DE` or `PHG.US`, or without it. `GOOG` finds `GOOGL`, the former symbol `BK` finds `BNY`. `ticker` in the response is the key. The API returns `422` for cashtags, unknown suffixes and share classes such as `BRK.B`. It returns `404` for unknown or ambiguous symbols, retired suffixes such as `.V`, and US securities the API does not cover, such as the fund `PTY`.",
               "examples": [
                 "AAPL",
                 "NVDA",
@@ -14189,7 +14189,7 @@
               ],
               "title": "Ticker"
             },
-            "description": "Company or ETF key, such as `AAPL`, `BRK` or `ABX.DE`. Case is ignored. A key has up to 32 characters: ASCII letters, digits and an optional country suffix. A listing symbol with a country suffix works too, such as `SAP.DE` or `PHG.US` for a US listing. The response has the company or ETF key in `ticker`. The suffixes are in the [country suffix list](https://adanos.com/ticker-database/country-suffixes/). The API returns `422` for cashtags, unknown suffixes and share classes such as `BRK.B` or `BRK-B`. It returns `404` for a well-formed value without a match or with a retired suffix such as `.V` or `.TWO`."
+            "description": "Company or ETF key, such as `AAPL`, up to 32 characters: ASCII letters, digits and an optional country suffix. Case is ignored. A listing symbol works too: with its [suffix](https://adanos.com/ticker-database/country-suffixes/), such as `SAP.DE` or `PHG.US`, or without it. `GOOG` finds `GOOGL`, the former symbol `BK` finds `BNY`. `ticker` in the response is the key. The API returns `422` for cashtags, unknown suffixes and share classes such as `BRK.B`. It returns `404` for unknown or ambiguous symbols, retired suffixes such as `.V`, and US securities the API does not cover, such as the fund `PTY`."
           },
           {
             "name": "from",
@@ -14597,7 +14597,7 @@
             }
           },
           "404": {
-            "description": "The ticker is not supported. Old keys such as `BK` or `DAX` get this error too. The API does not map them to current keys. For an otherwise valid request, an unsupported ticker gets this error whatever the period, `offset` or activity. A supported ticker without data gets `200` instead.",
+            "description": "The ticker is not supported: it is no key and no listing symbol of one company. For an otherwise valid request, an unsupported ticker gets this error whatever the period, `offset` or activity. A supported ticker without data gets `200` instead.",
             "content": {
               "application/json": {
                 "example": {
@@ -15186,13 +15186,13 @@
             "schema": {
               "type": "string",
               "maxLength": 512,
-              "description": "Up to 10 keys or listing symbols, comma-separated, as on `/stock/{ticker}`. A listing symbol with a country suffix gets the row of its company or ETF. Case and `$` are ignored, so `$tsla` counts as `TSLA`. The API does not map old keys such as `BK` or `DAX` to current keys. An entry that names no company or ETF gets a zero row without a name. So does an entry that is not a valid key, such as `BAD!`. A repeated entry counts once toward the limit of 10. Another spelling of the same company, such as `TSLA.US`, counts again.",
+              "description": "Up to 10 keys or listing symbols, comma-separated, as on `/stock/{ticker}`. A listing symbol gets the row of its company or ETF, so `GOOG` and `GOOGL` share one row. Case is ignored. An entry that names no company or ETF gets a zero row without a name. So does an entry that is not a valid key, such as `BAD!` or `$TSLA`. A repeated entry counts once toward the limit of 10. Another spelling of the same company, such as `TSLA.US`, counts again.",
               "examples": [
                 "TSLA,NVDA,AAPL"
               ],
               "title": "Tickers"
             },
-            "description": "Up to 10 keys or listing symbols, comma-separated, as on `/stock/{ticker}`. A listing symbol with a country suffix gets the row of its company or ETF. Case and `$` are ignored, so `$tsla` counts as `TSLA`. The API does not map old keys such as `BK` or `DAX` to current keys. An entry that names no company or ETF gets a zero row without a name. So does an entry that is not a valid key, such as `BAD!`. A repeated entry counts once toward the limit of 10. Another spelling of the same company, such as `TSLA.US`, counts again."
+            "description": "Up to 10 keys or listing symbols, comma-separated, as on `/stock/{ticker}`. A listing symbol gets the row of its company or ETF, so `GOOG` and `GOOGL` share one row. Case is ignored. An entry that names no company or ETF gets a zero row without a name. So does an entry that is not a valid key, such as `BAD!` or `$TSLA`. A repeated entry counts once toward the limit of 10. Another spelling of the same company, such as `TSLA.US`, counts again."
           }
         ],
         "responses": {
@@ -15621,7 +15621,7 @@
         ],
         "responses": {
           "200": {
-            "description": "`results` lists the matches. An exact ticker match with trades in the last 7 UTC days, today included, comes first. The other matches follow, ordered by trades, then match strength, then ticker. The API sorts all matches before it applies `limit`.\n\nA listing symbol such as `HXSCL` is not a key and has no country suffix. A search for it finds its company. `/stock/{ticker}` and `/stock/{ticker}/mentions` return `404` for such a symbol. `/compare` returns a zero row for it. Use the returned `ticker` there.",
+            "description": "`results` lists the matches. An exact ticker match with trades in the last 7 UTC days, today included, comes first. The other matches follow, ordered by trades, then match strength, then ticker. The API sorts all matches before it applies `limit`.\n\nA search for a symbol a company used before finds that company too. The company that uses the symbol today comes first, then the one that used it before, each also without recent activity. If no company uses the symbol today, the one that used it before comes first. The other matches follow.\n\nA search for a listing symbol finds its company. Use the returned `ticker` for `/stock/{ticker}`, `/stock/{ticker}/mentions` and `/compare`. It always works there, while a listing symbol works only if it names one company.",
             "content": {
               "application/json": {
                 "schema": {
@@ -16216,14 +16216,14 @@
             "schema": {
               "type": "string",
               "pattern": "^(?=[A-Za-z0-9.]{1,32}$)[A-Za-z0-9]+(?:\\.(?:[Aa][Ee]|[Aa][Ss]|[Aa][Tt]|[Aa][Xx]|[Bb][Aa]|[Bb][Dd]|[Bb][Hh]|[Bb][Kk]|[Bb][Oo]|[Bb][Rr]|[Bb][Ww]|[Cc][Aa]|[Cc][Ll]|[Cc][Nn]|[Cc][Oo]|[Dd][Ee]|[Dd][Uu]|[Ee][Ee]|[Ff]|[Gg][Hh]|[Hh][Aa]|[Hh][Ee]|[Hh][Kk]|[Hh][Mm]|[Hh][Rr]|[Ii][Cc]|[Ii][Rr]|[Ii][Ss]|[Jj][Kk]|[Jj][Oo]|[Kk][Ee]|[Kk][Ll]|[Kk][Qq]|[Kk][Ss]|[Kk][Ww]|[Ll]|[Ll][Jj]|[Ll][Kk]|[Ll][Ss]|[Ll][Tt]|[Ll][Vv]|[Mm][Aa]|[Mm][Cc]|[Mm][Ii]|[Mm][Uu]|[Mm][Ww]|[Mm][Xx]|[Nn][Ee]|[Nn][Gg]|[Nn][Ss]|[Nn][Zz]|[Oo][Ll]|[Oo][Mm]|[Pp][Aa]|[Pp][Ee]|[Pp][Kk]|[Pp][Rr]|[Pp][Ss]|[Qq][Aa]|[Rr][Oo]|[Ss][Aa]|[Ss][Aa][Uu]|[Ss][Gg]|[Ss][Ii]|[Ss][Nn]|[Ss][Ss]|[Ss][Tt]|[Ss][Ww]|[Ss][Zz]|[Tt]|[Tt][Aa]|[Tt][Oo]|[Tt][Ww]|[Tt][Ww][Oo]|[Tt][Zz]|[Uu][Gg]|[Uu][Ss]|[Vv]|[Vv][Ii]|[Vv][Nn]|[Ww][Aa]|[Zz][Mm]|[Zz][Ww]))?$(?![\\s\\S])",
-              "description": "Company or ETF key, such as `AAPL`, `BRK` or `ABX.DE`. Case is ignored. A key has up to 32 characters: ASCII letters, digits and an optional country suffix. A listing symbol with a country suffix works too, such as `SAP.DE` or `PHG.US` for a US listing. The response has the company or ETF key in `ticker`. The suffixes are in the [country suffix list](https://adanos.com/ticker-database/country-suffixes/). The API returns `422` for cashtags, unknown suffixes and share classes such as `BRK.B` or `BRK-B`. It returns `404` for a well-formed value without a match or with a retired suffix such as `.V` or `.TWO`.",
+              "description": "Company or ETF key, such as `AAPL`, up to 32 characters: ASCII letters, digits and an optional country suffix. Case is ignored. A listing symbol works too: with its [suffix](https://adanos.com/ticker-database/country-suffixes/), such as `SAP.DE` or `PHG.US`, or without it. `GOOG` finds `GOOGL`, the former symbol `BK` finds `BNY`. `ticker` in the response is the key. The API returns `422` for cashtags, unknown suffixes and share classes such as `BRK.B`. It returns `404` for unknown or ambiguous symbols, retired suffixes such as `.V`, and US securities the API does not cover, such as the fund `PTY`.",
               "examples": [
                 "TSLA",
                 "NVDA"
               ],
               "title": "Ticker"
             },
-            "description": "Company or ETF key, such as `AAPL`, `BRK` or `ABX.DE`. Case is ignored. A key has up to 32 characters: ASCII letters, digits and an optional country suffix. A listing symbol with a country suffix works too, such as `SAP.DE` or `PHG.US` for a US listing. The response has the company or ETF key in `ticker`. The suffixes are in the [country suffix list](https://adanos.com/ticker-database/country-suffixes/). The API returns `422` for cashtags, unknown suffixes and share classes such as `BRK.B` or `BRK-B`. It returns `404` for a well-formed value without a match or with a retired suffix such as `.V` or `.TWO`."
+            "description": "Company or ETF key, such as `AAPL`, up to 32 characters: ASCII letters, digits and an optional country suffix. Case is ignored. A listing symbol works too: with its [suffix](https://adanos.com/ticker-database/country-suffixes/), such as `SAP.DE` or `PHG.US`, or without it. `GOOG` finds `GOOGL`, the former symbol `BK` finds `BNY`. `ticker` in the response is the key. The API returns `422` for cashtags, unknown suffixes and share classes such as `BRK.B`. It returns `404` for unknown or ambiguous symbols, retired suffixes such as `.V`, and US securities the API does not cover, such as the fund `PTY`."
           },
           {
             "name": "from",
@@ -16639,7 +16639,7 @@
             }
           },
           "404": {
-            "description": "The ticker is not supported. Old keys such as `BK` or `DAX` get this error too. The API does not map them to current keys. For an otherwise valid request, an unsupported ticker gets this error whatever the period, `offset` or activity. A supported ticker without data gets `200` instead.",
+            "description": "The ticker is not supported: it is no key and no listing symbol of one company. For an otherwise valid request, an unsupported ticker gets this error whatever the period, `offset` or activity. A supported ticker without data gets `200` instead.",
             "content": {
               "application/json": {
                 "example": {
@@ -18181,10 +18181,10 @@
             "schema": {
               "type": "string",
               "pattern": "^(?=[A-Za-z0-9.]{1,32}$)[A-Za-z0-9]+(?:\\.(?:[Aa][Ee]|[Aa][Ss]|[Aa][Tt]|[Aa][Xx]|[Bb][Aa]|[Bb][Dd]|[Bb][Hh]|[Bb][Kk]|[Bb][Oo]|[Bb][Rr]|[Bb][Ww]|[Cc][Aa]|[Cc][Ll]|[Cc][Nn]|[Cc][Oo]|[Dd][Ee]|[Dd][Uu]|[Ee][Ee]|[Ff]|[Gg][Hh]|[Hh][Aa]|[Hh][Ee]|[Hh][Kk]|[Hh][Mm]|[Hh][Rr]|[Ii][Cc]|[Ii][Rr]|[Ii][Ss]|[Jj][Kk]|[Jj][Oo]|[Kk][Ee]|[Kk][Ll]|[Kk][Qq]|[Kk][Ss]|[Kk][Ww]|[Ll]|[Ll][Jj]|[Ll][Kk]|[Ll][Ss]|[Ll][Tt]|[Ll][Vv]|[Mm][Aa]|[Mm][Cc]|[Mm][Ii]|[Mm][Uu]|[Mm][Ww]|[Mm][Xx]|[Nn][Ee]|[Nn][Gg]|[Nn][Ss]|[Nn][Zz]|[Oo][Ll]|[Oo][Mm]|[Pp][Aa]|[Pp][Ee]|[Pp][Kk]|[Pp][Rr]|[Pp][Ss]|[Qq][Aa]|[Rr][Oo]|[Ss][Aa]|[Ss][Aa][Uu]|[Ss][Gg]|[Ss][Ii]|[Ss][Nn]|[Ss][Ss]|[Ss][Tt]|[Ss][Ww]|[Ss][Zz]|[Tt]|[Tt][Aa]|[Tt][Oo]|[Tt][Ww]|[Tt][Ww][Oo]|[Tt][Zz]|[Uu][Gg]|[Uu][Ss]|[Vv]|[Vv][Ii]|[Vv][Nn]|[Ww][Aa]|[Zz][Mm]|[Zz][Ww]))?$(?![\\s\\S])",
-              "description": "Company or ETF key, such as `AAPL`, `BRK` or `ABX.DE`. Case is ignored. A key has up to 32 characters: ASCII letters, digits and an optional country suffix. A listing symbol with a country suffix works too, such as `SAP.DE` or `PHG.US` for a US listing. The response has the company or ETF key in `ticker`. The suffixes are in the [country suffix list](https://adanos.com/ticker-database/country-suffixes/). The API returns `422` for cashtags, unknown suffixes and share classes such as `BRK.B` or `BRK-B`. It returns `404` for a well-formed value without a match or with a retired suffix such as `.V` or `.TWO`.",
+              "description": "Company or ETF key, such as `AAPL`, up to 32 characters: ASCII letters, digits and an optional country suffix. Case is ignored. A listing symbol works too: with its [suffix](https://adanos.com/ticker-database/country-suffixes/), such as `SAP.DE` or `PHG.US`, or without it. `GOOG` finds `GOOGL`, the former symbol `BK` finds `BNY`. `ticker` in the response is the key. The API returns `422` for cashtags, unknown suffixes and share classes such as `BRK.B`. It returns `404` for unknown or ambiguous symbols, retired suffixes such as `.V`, and US securities the API does not cover, such as the fund `PTY`.",
               "title": "Ticker"
             },
-            "description": "Company or ETF key, such as `AAPL`, `BRK` or `ABX.DE`. Case is ignored. A key has up to 32 characters: ASCII letters, digits and an optional country suffix. A listing symbol with a country suffix works too, such as `SAP.DE` or `PHG.US` for a US listing. The response has the company or ETF key in `ticker`. The suffixes are in the [country suffix list](https://adanos.com/ticker-database/country-suffixes/). The API returns `422` for cashtags, unknown suffixes and share classes such as `BRK.B` or `BRK-B`. It returns `404` for a well-formed value without a match or with a retired suffix such as `.V` or `.TWO`."
+            "description": "Company or ETF key, such as `AAPL`, up to 32 characters: ASCII letters, digits and an optional country suffix. Case is ignored. A listing symbol works too: with its [suffix](https://adanos.com/ticker-database/country-suffixes/), such as `SAP.DE` or `PHG.US`, or without it. `GOOG` finds `GOOGL`, the former symbol `BK` finds `BNY`. `ticker` in the response is the key. The API returns `422` for cashtags, unknown suffixes and share classes such as `BRK.B`. It returns `404` for unknown or ambiguous symbols, retired suffixes such as `.V`, and US securities the API does not cover, such as the fund `PTY`."
           },
           {
             "name": "from",
@@ -19165,10 +19165,10 @@
             "schema": {
               "type": "string",
               "pattern": "^(?=[A-Za-z0-9.]{1,32}$)[A-Za-z0-9]+(?:\\.(?:[Aa][Ee]|[Aa][Ss]|[Aa][Tt]|[Aa][Xx]|[Bb][Aa]|[Bb][Dd]|[Bb][Hh]|[Bb][Kk]|[Bb][Oo]|[Bb][Rr]|[Bb][Ww]|[Cc][Aa]|[Cc][Ll]|[Cc][Nn]|[Cc][Oo]|[Dd][Ee]|[Dd][Uu]|[Ee][Ee]|[Ff]|[Gg][Hh]|[Hh][Aa]|[Hh][Ee]|[Hh][Kk]|[Hh][Mm]|[Hh][Rr]|[Ii][Cc]|[Ii][Rr]|[Ii][Ss]|[Jj][Kk]|[Jj][Oo]|[Kk][Ee]|[Kk][Ll]|[Kk][Qq]|[Kk][Ss]|[Kk][Ww]|[Ll]|[Ll][Jj]|[Ll][Kk]|[Ll][Ss]|[Ll][Tt]|[Ll][Vv]|[Mm][Aa]|[Mm][Cc]|[Mm][Ii]|[Mm][Uu]|[Mm][Ww]|[Mm][Xx]|[Nn][Ee]|[Nn][Gg]|[Nn][Ss]|[Nn][Zz]|[Oo][Ll]|[Oo][Mm]|[Pp][Aa]|[Pp][Ee]|[Pp][Kk]|[Pp][Rr]|[Pp][Ss]|[Qq][Aa]|[Rr][Oo]|[Ss][Aa]|[Ss][Aa][Uu]|[Ss][Gg]|[Ss][Ii]|[Ss][Nn]|[Ss][Ss]|[Ss][Tt]|[Ss][Ww]|[Ss][Zz]|[Tt]|[Tt][Aa]|[Tt][Oo]|[Tt][Ww]|[Tt][Ww][Oo]|[Tt][Zz]|[Uu][Gg]|[Uu][Ss]|[Vv]|[Vv][Ii]|[Vv][Nn]|[Ww][Aa]|[Zz][Mm]|[Zz][Ww]))?$(?![\\s\\S])",
-              "description": "Company or ETF key, such as `AAPL`, `BRK` or `ABX.DE`. Case is ignored. A key has up to 32 characters: ASCII letters, digits and an optional country suffix. A listing symbol with a country suffix works too, such as `SAP.DE` or `PHG.US` for a US listing. The response has the company or ETF key in `ticker`. The suffixes are in the [country suffix list](https://adanos.com/ticker-database/country-suffixes/). The API returns `422` for cashtags, unknown suffixes and share classes such as `BRK.B` or `BRK-B`. It returns `404` for a well-formed value without a match or with a retired suffix such as `.V` or `.TWO`.",
+              "description": "Company or ETF key, such as `AAPL`, up to 32 characters: ASCII letters, digits and an optional country suffix. Case is ignored. A listing symbol works too: with its [suffix](https://adanos.com/ticker-database/country-suffixes/), such as `SAP.DE` or `PHG.US`, or without it. `GOOG` finds `GOOGL`, the former symbol `BK` finds `BNY`. `ticker` in the response is the key. The API returns `422` for cashtags, unknown suffixes and share classes such as `BRK.B`. It returns `404` for unknown or ambiguous symbols, retired suffixes such as `.V`, and US securities the API does not cover, such as the fund `PTY`.",
               "title": "Ticker"
             },
-            "description": "Company or ETF key, such as `AAPL`, `BRK` or `ABX.DE`. Case is ignored. A key has up to 32 characters: ASCII letters, digits and an optional country suffix. A listing symbol with a country suffix works too, such as `SAP.DE` or `PHG.US` for a US listing. The response has the company or ETF key in `ticker`. The suffixes are in the [country suffix list](https://adanos.com/ticker-database/country-suffixes/). The API returns `422` for cashtags, unknown suffixes and share classes such as `BRK.B` or `BRK-B`. It returns `404` for a well-formed value without a match or with a retired suffix such as `.V` or `.TWO`."
+            "description": "Company or ETF key, such as `AAPL`, up to 32 characters: ASCII letters, digits and an optional country suffix. Case is ignored. A listing symbol works too: with its [suffix](https://adanos.com/ticker-database/country-suffixes/), such as `SAP.DE` or `PHG.US`, or without it. `GOOG` finds `GOOGL`, the former symbol `BK` finds `BNY`. `ticker` in the response is the key. The API returns `422` for cashtags, unknown suffixes and share classes such as `BRK.B`. It returns `404` for unknown or ambiguous symbols, retired suffixes such as `.V`, and US securities the API does not cover, such as the fund `PTY`."
           }
         ],
         "responses": {
@@ -19598,10 +19598,10 @@
             "schema": {
               "type": "string",
               "maxLength": 512,
-              "description": "Up to 10 keys or listing symbols, comma-separated, as on `/stock/{ticker}`. Case and `$` are ignored. A listing symbol with a country suffix gets the row of its company or ETF. Without the suffix, a listing symbol that is not the company key gets a zero row. So does an unknown, ambiguous or invalid entry. Known companies and ETFs keep `company_name` in a zero row. The suffixes are in the [country suffix list](https://adanos.com/ticker-database/country-suffixes/). A repeated entry counts once toward the limit of 10. Another spelling of the same company, such as `AAPL.US`, counts again.",
+              "description": "Up to 10 keys or listing symbols, comma-separated, as on `/stock/{ticker}`. Case is ignored. A listing symbol gets the row of its company or ETF, so `GOOG` and `GOOGL` share one row. An unknown, ambiguous or invalid entry gets a zero row. So does an entry with a `$`: send `TSLA`, not `$TSLA`. Known companies and ETFs keep `company_name` in a zero row. The suffixes are in the [country suffix list](https://adanos.com/ticker-database/country-suffixes/). A repeated entry counts once toward the limit of 10. Another spelling of the same company, such as `AAPL.US`, counts again.",
               "title": "Tickers"
             },
-            "description": "Up to 10 keys or listing symbols, comma-separated, as on `/stock/{ticker}`. Case and `$` are ignored. A listing symbol with a country suffix gets the row of its company or ETF. Without the suffix, a listing symbol that is not the company key gets a zero row. So does an unknown, ambiguous or invalid entry. Known companies and ETFs keep `company_name` in a zero row. The suffixes are in the [country suffix list](https://adanos.com/ticker-database/country-suffixes/). A repeated entry counts once toward the limit of 10. Another spelling of the same company, such as `AAPL.US`, counts again."
+            "description": "Up to 10 keys or listing symbols, comma-separated, as on `/stock/{ticker}`. Case is ignored. A listing symbol gets the row of its company or ETF, so `GOOG` and `GOOGL` share one row. An unknown, ambiguous or invalid entry gets a zero row. So does an entry with a `$`: send `TSLA`, not `$TSLA`. Known companies and ETFs keep `company_name` in a zero row. The suffixes are in the [country suffix list](https://adanos.com/ticker-database/country-suffixes/). A repeated entry counts once toward the limit of 10. Another spelling of the same company, such as `AAPL.US`, counts again."
           }
         ],
         "responses": {
@@ -20060,7 +20060,7 @@
         ],
         "responses": {
           "200": {
-            "description": "`results` lists the matches. An exact ticker match with mentions in the last 7 UTC days, today included, comes first. The other matches follow, ordered by mentions, then match strength, then ticker. The API sorts all matches before it applies `limit`.",
+            "description": "`results` lists the matches. An exact ticker match with mentions in the last 7 UTC days, today included, comes first. The other matches follow, ordered by mentions, then match strength, then ticker. The API sorts all matches before it applies `limit`.\n\nA search for a symbol a company used before finds that company too. The company that uses the symbol today comes first, then the one that used it before, each also without recent activity. If no company uses the symbol today, the one that used it before comes first. The other matches follow.",
             "content": {
               "application/json": {
                 "schema": {
@@ -20691,10 +20691,10 @@
             "schema": {
               "type": "string",
               "pattern": "^(?=[A-Za-z0-9.]{1,32}$)[A-Za-z0-9]+(?:\\.(?:[Aa][Ee]|[Aa][Ss]|[Aa][Tt]|[Aa][Xx]|[Bb][Aa]|[Bb][Dd]|[Bb][Hh]|[Bb][Kk]|[Bb][Oo]|[Bb][Rr]|[Bb][Ww]|[Cc][Aa]|[Cc][Ll]|[Cc][Nn]|[Cc][Oo]|[Dd][Ee]|[Dd][Uu]|[Ee][Ee]|[Ff]|[Gg][Hh]|[Hh][Aa]|[Hh][Ee]|[Hh][Kk]|[Hh][Mm]|[Hh][Rr]|[Ii][Cc]|[Ii][Rr]|[Ii][Ss]|[Jj][Kk]|[Jj][Oo]|[Kk][Ee]|[Kk][Ll]|[Kk][Qq]|[Kk][Ss]|[Kk][Ww]|[Ll]|[Ll][Jj]|[Ll][Kk]|[Ll][Ss]|[Ll][Tt]|[Ll][Vv]|[Mm][Aa]|[Mm][Cc]|[Mm][Ii]|[Mm][Uu]|[Mm][Ww]|[Mm][Xx]|[Nn][Ee]|[Nn][Gg]|[Nn][Ss]|[Nn][Zz]|[Oo][Ll]|[Oo][Mm]|[Pp][Aa]|[Pp][Ee]|[Pp][Kk]|[Pp][Rr]|[Pp][Ss]|[Qq][Aa]|[Rr][Oo]|[Ss][Aa]|[Ss][Aa][Uu]|[Ss][Gg]|[Ss][Ii]|[Ss][Nn]|[Ss][Ss]|[Ss][Tt]|[Ss][Ww]|[Ss][Zz]|[Tt]|[Tt][Aa]|[Tt][Oo]|[Tt][Ww]|[Tt][Ww][Oo]|[Tt][Zz]|[Uu][Gg]|[Uu][Ss]|[Vv]|[Vv][Ii]|[Vv][Nn]|[Ww][Aa]|[Zz][Mm]|[Zz][Ww]))?$(?![\\s\\S])",
-              "description": "Company or ETF key, such as `AAPL`, `BRK` or `ABX.DE`. Case is ignored. A key has up to 32 characters: ASCII letters, digits and an optional country suffix. A listing symbol with a country suffix works too, such as `SAP.DE` or `PHG.US` for a US listing. The response has the company or ETF key in `ticker`. The suffixes are in the [country suffix list](https://adanos.com/ticker-database/country-suffixes/). The API returns `422` for cashtags, unknown suffixes and share classes such as `BRK.B` or `BRK-B`. It returns `404` for a well-formed value without a match or with a retired suffix such as `.V` or `.TWO`.",
+              "description": "Company or ETF key, such as `AAPL`, up to 32 characters: ASCII letters, digits and an optional country suffix. Case is ignored. A listing symbol works too: with its [suffix](https://adanos.com/ticker-database/country-suffixes/), such as `SAP.DE` or `PHG.US`, or without it. `GOOG` finds `GOOGL`, the former symbol `BK` finds `BNY`. `ticker` in the response is the key. The API returns `422` for cashtags, unknown suffixes and share classes such as `BRK.B`. It returns `404` for unknown or ambiguous symbols, retired suffixes such as `.V`, and US securities the API does not cover, such as the fund `PTY`.",
               "title": "Ticker"
             },
-            "description": "Company or ETF key, such as `AAPL`, `BRK` or `ABX.DE`. Case is ignored. A key has up to 32 characters: ASCII letters, digits and an optional country suffix. A listing symbol with a country suffix works too, such as `SAP.DE` or `PHG.US` for a US listing. The response has the company or ETF key in `ticker`. The suffixes are in the [country suffix list](https://adanos.com/ticker-database/country-suffixes/). The API returns `422` for cashtags, unknown suffixes and share classes such as `BRK.B` or `BRK-B`. It returns `404` for a well-formed value without a match or with a retired suffix such as `.V` or `.TWO`."
+            "description": "Company or ETF key, such as `AAPL`, up to 32 characters: ASCII letters, digits and an optional country suffix. Case is ignored. A listing symbol works too: with its [suffix](https://adanos.com/ticker-database/country-suffixes/), such as `SAP.DE` or `PHG.US`, or without it. `GOOG` finds `GOOGL`, the former symbol `BK` finds `BNY`. `ticker` in the response is the key. The API returns `422` for cashtags, unknown suffixes and share classes such as `BRK.B`. It returns `404` for unknown or ambiguous symbols, retired suffixes such as `.V`, and US securities the API does not cover, such as the fund `PTY`."
           },
           {
             "name": "from",
@@ -21158,7 +21158,7 @@
         "operationId": "getHealth",
         "responses": {
           "200": {
-            "description": "`total_mentions` counts the mentions that the collector newly saved in the last hour. `tickers_tracked` counts their distinct tickers. A post or comment that names two assets counts twice.\n\nThe collector plans its Reddit fetches in short collection cycles. `scheduler.last_scrape` is the time of the last finished cycle. `scheduler.scrape_count` counts the finished and the failed cycles. `scheduler.error_count` counts the failed ones. If no cycle has finished in the last 5 minutes, both counts are 1 higher. `scheduler.success_rate` is finished cycles divided by `scrape_count`, rounded to 3 decimal places. It shows whether the cycles ran, not whether each fetch succeeded. It is `0.0` before the first cycle.\n\nWhen the API cannot read the counters, `total_mentions` and `tickers_tracked` are `null` and `scheduler.note` says why. The `status` stays `healthy`. When the collection status cannot be read, `scheduler.running` is `false`, `scheduler.scrape_count` and `scheduler.error_count` are `0` and `scheduler.note` says so. The root `/health` still counts the platform as healthy. When the database cannot be read, `status` is `unhealthy`, the counters are `null` and `error` is `Database unavailable`.",
+            "description": "`total_mentions` counts the mentions that the collector newly saved in the last hour. `tickers_tracked` counts their distinct tickers. A post or comment that names two assets counts twice.\n\nThe collector plans its Reddit fetches in short collection cycles. `scheduler.last_scrape` is the time of the last finished cycle. `scheduler.scrape_count` counts the finished and the failed cycles. `scheduler.error_count` counts the failed ones. If no cycle has finished in the last 5 minutes, both counts are 1 higher. `scheduler.success_rate` is finished cycles divided by `scrape_count`, rounded to 3 decimal places. It shows whether the cycles ran, not whether each fetch succeeded. It is `0.0` before the first cycle.\n\nWhen only the planner state cannot be read, the heartbeat still determines `scheduler.running`. The cycle counts are 0, `scheduler.last_scrape` and `scheduler.success_rate` are null, and `scheduler.note` reports the failed read. The queue counts remain available.\n\nWhen the API cannot read the counters, `total_mentions` and `tickers_tracked` are `null` and `scheduler.note` says why. The `status` stays `healthy`. When the collection status cannot be read, `scheduler.running` is `false`, `scheduler.scrape_count` and `scheduler.error_count` are `0` and `scheduler.note` says so. The root `/health` still counts the platform as healthy. When the database cannot be read, `status` is `unhealthy`, the counters are `null` and `error` is `Database unavailable`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -21167,7 +21167,7 @@
                 "example": {
                   "status": "healthy",
                   "service": "reddit-stocks",
-                  "version": "1.58.2",
+                  "version": "1.60.1",
                   "total_mentions": 12833,
                   "tickers_tracked": 65,
                   "scheduler": {
@@ -21229,7 +21229,7 @@
         "operationId": "getRedditCryptoHealth",
         "responses": {
           "200": {
-            "description": "`total_mentions` counts the mentions that the collector newly saved in the last hour. `tokens_tracked` counts their distinct symbols. A post or comment that names two assets counts twice.\n\nThe collector plans its Reddit fetches in short collection cycles. `scheduler.last_scrape` is the time of the last finished cycle. `scheduler.scrape_count` counts the finished and the failed cycles. `scheduler.error_count` counts the failed ones. If no cycle has finished in the last 5 minutes, both counts are 1 higher. `scheduler.success_rate` is finished cycles divided by `scrape_count`, rounded to 3 decimal places. It shows whether the cycles ran, not whether each fetch succeeded. It is `0.0` before the first cycle.\n\nWhen the API cannot read the counters, `total_mentions` and `tokens_tracked` are `null` and `scheduler.note` says why. The `status` stays `healthy`. When the collection status cannot be read, `scheduler.running` is `false`, `scheduler.scrape_count` and `scheduler.error_count` are `0` and `scheduler.note` says so. The root `/health` still counts the platform as healthy. When the database cannot be read, `status` is `unhealthy`, the counters are `null` and `error` is `Database unavailable`.",
+            "description": "`total_mentions` counts the mentions that the collector newly saved in the last hour. `tokens_tracked` counts their distinct symbols. A post or comment that names two assets counts twice.\n\nThe collector plans its Reddit fetches in short collection cycles. `scheduler.last_scrape` is the time of the last finished cycle. `scheduler.scrape_count` counts the finished and the failed cycles. `scheduler.error_count` counts the failed ones. If no cycle has finished in the last 5 minutes, both counts are 1 higher. `scheduler.success_rate` is finished cycles divided by `scrape_count`, rounded to 3 decimal places. It shows whether the cycles ran, not whether each fetch succeeded. It is `0.0` before the first cycle.\n\nWhen only the planner state cannot be read, the heartbeat still determines `scheduler.running`. The cycle counts are 0, `scheduler.last_scrape` and `scheduler.success_rate` are null, and `scheduler.note` reports the failed read. The queue counts remain available.\n\nWhen the API cannot read the counters, `total_mentions` and `tokens_tracked` are `null` and `scheduler.note` says why. The `status` stays `healthy`. When the collection status cannot be read, `scheduler.running` is `false`, `scheduler.scrape_count` and `scheduler.error_count` are `0` and `scheduler.note` says so. The root `/health` still counts the platform as healthy. When the database cannot be read, `status` is `unhealthy`, the counters are `null` and `error` is `Database unavailable`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -21238,7 +21238,7 @@
                 "example": {
                   "status": "healthy",
                   "service": "reddit-crypto",
-                  "version": "1.58.2",
+                  "version": "1.60.1",
                   "total_mentions": 18352,
                   "tokens_tracked": 142,
                   "scheduler": {
@@ -21310,7 +21310,7 @@
                 "example": {
                   "status": "healthy",
                   "service": "x-stocks",
-                  "version": "1.58.2",
+                  "version": "1.60.1",
                   "total_mentions": 15420,
                   "tickers_tracked": 247,
                   "scheduler": {
@@ -21381,7 +21381,7 @@
                 "example": {
                   "status": "healthy",
                   "service": "polymarket-stocks",
-                  "version": "1.58.2",
+                  "version": "1.60.1",
                   "total_mentions": 8421,
                   "tickers_tracked": 119,
                   "scheduler": {
@@ -21452,7 +21452,7 @@
                 "example": {
                   "status": "healthy",
                   "service": "news-stocks",
-                  "version": "1.58.2",
+                  "version": "1.60.1",
                   "total_mentions": 412,
                   "tickers_tracked": 97,
                   "scheduler": {
@@ -21523,7 +21523,7 @@
                 "example": {
                   "status": "healthy",
                   "service": "adanos-api",
-                  "version": "1.58.2",
+                  "version": "1.60.1",
                   "summary": {
                     "total": 5,
                     "healthy": 5,
@@ -21534,27 +21534,27 @@
                     "news-stocks": {
                       "service": "news-stocks",
                       "status": "healthy",
-                      "version": "1.58.2"
+                      "version": "1.60.1"
                     },
                     "polymarket-stocks": {
                       "service": "polymarket-stocks",
                       "status": "healthy",
-                      "version": "1.58.2"
+                      "version": "1.60.1"
                     },
                     "reddit-crypto": {
                       "service": "reddit-crypto",
                       "status": "healthy",
-                      "version": "1.58.2"
+                      "version": "1.60.1"
                     },
                     "reddit-stocks": {
                       "service": "reddit-stocks",
                       "status": "healthy",
-                      "version": "1.58.2"
+                      "version": "1.60.1"
                     },
                     "x-stocks": {
                       "service": "x-stocks",
                       "status": "healthy",
-                      "version": "1.58.2"
+                      "version": "1.60.1"
                     }
                   }
                 }
@@ -21587,7 +21587,7 @@
                 "example": {
                   "status": "unhealthy",
                   "service": "adanos-api",
-                  "version": "1.58.2",
+                  "version": "1.60.1",
                   "summary": {
                     "total": 5,
                     "healthy": 4,
@@ -21600,7 +21600,7 @@
                     "reddit-stocks": {
                       "status": "healthy",
                       "service": "reddit-stocks",
-                      "version": "1.58.2"
+                      "version": "1.60.1"
                     },
                     "reddit-crypto": {
                       "status": "timeout",
@@ -21610,17 +21610,17 @@
                     "x-stocks": {
                       "status": "healthy",
                       "service": "x-stocks",
-                      "version": "1.58.2"
+                      "version": "1.60.1"
                     },
                     "polymarket-stocks": {
                       "status": "healthy",
                       "service": "polymarket-stocks",
-                      "version": "1.58.2"
+                      "version": "1.60.1"
                     },
                     "news-stocks": {
                       "status": "healthy",
                       "service": "news-stocks",
-                      "version": "1.58.2"
+                      "version": "1.60.1"
                     }
                   }
                 }
@@ -22143,7 +22143,7 @@
           "subreddit_count": {
             "type": "integer",
             "title": "Subreddit Count",
-            "description": "Number of subreddits with mentions in the period.",
+            "description": "Number of distinct subreddits with mentions in the period. Each subreddit counts once across all days.",
             "examples": [
               8
             ]
@@ -22398,7 +22398,7 @@
           "subreddit_count": {
             "type": "integer",
             "title": "Subreddit Count",
-            "description": "Number of subreddits with mentions.",
+            "description": "Number of distinct subreddits with mentions in the period. Each subreddit counts once across all days.",
             "examples": [
               12
             ]
@@ -22627,7 +22627,7 @@
             "title": "Version",
             "description": "API version.",
             "examples": [
-              "1.58.2"
+              "1.60.1"
             ]
           },
           "total_mentions": {
@@ -22688,7 +22688,7 @@
           {
             "status": "healthy",
             "service": "reddit-crypto",
-            "version": "1.58.2",
+            "version": "1.60.1",
             "total_mentions": 18352,
             "tokens_tracked": 142,
             "scheduler": {
@@ -22781,7 +22781,7 @@
               }
             ],
             "title": "Buzz Score",
-            "description": "Buzz Score of all crypto discussion on Reddit in the period, measured against the platform's activity in the 90 UTC days before the period's last day. About 50 is normal, 65 is high and 80 or more is unusually high. The weights are volume 45%, breadth 25%, engagement 15% and change 15%. Change compares the period with the equally long period before it. The volume part counts weighted mentions. Breadth grows with the number of active tokens and the subreddit spread. Engagement is upvotes per weighted mention. Sentiment does not change the score. For a period with volume, the baseline is a set of windows as long as the period. One window ends on each of these 90 days. Only full windows count. If fewer than 7 of these windows have volume, the API instead computes the score like the Buzz Score of a stock, from the platform's totals. That score includes the subreddit spread.",
+            "description": "Buzz Score of all crypto discussion on Reddit in the period, measured against the platform's activity in the 90 UTC days before the period's last day. About 50 is normal, 65 is high and 80 or more is unusually high. The weights are volume 45%, breadth 25%, engagement 15% and change 15%. Change compares the period with the equally long period before it. The volume part counts weighted mentions. Breadth grows with the number of active tokens and the subreddit spread. Engagement is upvotes per weighted mention. When the period ends today, the rest of the day counts like that of a usual day: the median workday of the 28 days before, or on Saturday and Sunday the median weekend day. Sentiment does not change the score. For a period with volume, the baseline is a set of windows as long as the period. One window ends on each of these 90 days. Only full windows count. If the platform's data is too short for 7 full windows, the score covers the longest period with the same last day that has them, if that period and its 7 windows have volume. All other fields cover the whole period. If fewer than 7 of these windows have volume, the API instead computes the score like the Buzz Score of a stock, from the platform's totals. That score includes the subreddit spread.",
             "examples": [
               52.4
             ]
@@ -22828,7 +22828,7 @@
             "type": "integer",
             "minimum": 0.0,
             "title": "Subreddit Count",
-            "description": "Number of subreddits with mentions in the period.",
+            "description": "Number of distinct subreddits with mentions in the period. Each subreddit counts once across all days.",
             "examples": [
               37
             ]
@@ -22856,7 +22856,7 @@
             "type": "integer",
             "minimum": 0.0,
             "title": "Active Symbols",
-            "description": "Number of tokens with mentions in the period. It replaces the deprecated `active_tickers`, which has the same value.",
+            "description": "Number of distinct tokens with at least one mention across the whole period. It replaces the deprecated `active_tickers`, which has the same value.",
             "examples": [
               89
             ]
@@ -22948,7 +22948,7 @@
             },
             "type": "array",
             "title": "Trend History",
-            "description": "Market Buzz Score of each UTC day, oldest first, ending with the `to` day. Each value measures its day against the 90 UTC days before that day, so it does not change with the period. It has one value per day of the period but at least 7 values. For a period shorter than 7 days, the first values cover the days before `from`. The last value covers today so far when the period ends today.",
+            "description": "Market Buzz Score of each UTC day, oldest first, ending with the `to` day. Each value measures its day against the 90 UTC days before that day, so it does not change with the period. It has one value per day of the period but at least 7 values; for a period without activity it can be empty. For a period shorter than 7 days, the first values cover the days before `from`. The last value covers today so far when the period ends today, and counts the rest of the day as usual.",
             "examples": [
               [
                 47.1,
@@ -23960,7 +23960,7 @@
               }
             ],
             "title": "Subreddit Count",
-            "description": "Number of subreddits with mentions."
+            "description": "Number of distinct subreddits with mentions in the period. Each subreddit counts once across all days."
           },
           "trend": {
             "anyOf": [
@@ -24032,7 +24032,7 @@
               }
             ],
             "title": "Top Subreddits",
-            "description": "Top 5 subreddits by mentions, inherited thread-context mentions included."
+            "description": "Top 5 subreddits by mentions across the period, inherited thread-context mentions included. Each day counts the same mentions as the total. Ties are alphabetical. Mentions without a subreddit count under `unknown`, together with mentions in r/unknown. If only counts are available for part of a subreddit's history, its scores are `null`."
           },
           "daily_trend": {
             "anyOf": [
@@ -24270,7 +24270,7 @@
           "subreddit_count": {
             "type": "integer",
             "title": "Subreddit Count",
-            "description": "Number of subreddits with mentions.",
+            "description": "Number of distinct subreddits with mentions in the period. Each subreddit counts once across all days.",
             "examples": [
               12
             ]
@@ -24584,7 +24584,7 @@
             "title": "Version",
             "description": "API version.",
             "examples": [
-              "1.58.2"
+              "1.60.1"
             ]
           },
           "total_mentions": {
@@ -24651,7 +24651,7 @@
           {
             "status": "healthy",
             "service": "reddit-stocks",
-            "version": "1.58.2",
+            "version": "1.60.1",
             "total_mentions": 12833,
             "tickers_tracked": 65,
             "scheduler": {
@@ -25256,7 +25256,7 @@
               }
             ],
             "title": "Buzz Score",
-            "description": "Buzz Score of all stock coverage in the news in the period, measured against the platform's activity in the 90 UTC days before the period's last day. About 50 is normal, 65 is high and 80 or more is unusually high. The weights are volume 45%, breadth 25%, engagement 15% and change 15%. Change compares the period with the equally long period before it. News has no engagement, so the API drops that part and scales the other weights to 100. Volume, breadth and change weigh 45/85, 25/85 and 15/85, about 53%, 29% and 18%. The volume part counts mentions. Breadth grows with the number of active tickers and the source spread. The source spread counts only in breadth, with no separate multiplier. Sentiment does not change the score. For a period with volume, the baseline is a set of windows as long as the period. One window ends on each of these 90 days. Only full windows count. If fewer than 7 of these windows have volume, the API instead computes the score like the Buzz Score of a stock, from the platform's totals. That score includes the source spread.",
+            "description": "Buzz Score of all stock coverage in the news in the period, measured against the platform's activity in the 90 UTC days before the period's last day. About 50 is normal, 65 is high and 80 or more is unusually high. The weights are volume 45%, breadth 25%, engagement 15% and change 15%. Change compares the period with the equally long period before it. News has no engagement, so the API drops that part and scales the other weights to 100. Volume, breadth and change weigh 45/85, 25/85 and 15/85, about 53%, 29% and 18%. The volume part counts mentions. Breadth grows with the number of active tickers and the source spread. The source spread counts only in breadth, with no separate multiplier. When the period ends today, the rest of the day counts like that of a usual day: the median workday of the 28 days before, or on Saturday and Sunday the median weekend day. Sentiment does not change the score. For a period with volume, the baseline is a set of windows as long as the period. One window ends on each of these 90 days. Only full windows count. If the platform's data is too short for 7 full windows, the score covers the longest period with the same last day that has them, if that period and its 7 windows have volume. All other fields cover the whole period. If fewer than 7 of these windows have volume, the API instead computes the score like the Buzz Score of a stock, from the platform's totals. That score includes the source spread.",
             "examples": [
               53.8
             ]
@@ -25404,7 +25404,7 @@
             },
             "type": "array",
             "title": "Trend History",
-            "description": "Market Buzz Score of each UTC day, oldest first, ending with the `to` day. Each value measures its day against the 90 UTC days before that day, so it does not change with the period. It has one value per day of the period but at least 7 values. For a period shorter than 7 days, the first values cover the days before `from`. The last value covers today so far when the period ends today.",
+            "description": "Market Buzz Score of each UTC day, oldest first, ending with the `to` day. Each value measures its day against the 90 UTC days before that day, so it does not change with the period. It has one value per day of the period but at least 7 values; for a period without activity it can be empty. For a period shorter than 7 days, the first values cover the days before `from`. The last value covers today so far when the period ends today, and counts the rest of the day as usual.",
             "examples": [
               [
                 49.1,
@@ -27176,7 +27176,7 @@
               }
             ],
             "title": "Unique Traders",
-            "description": "Number of distinct wallets that traded the stock's markets in the period. A wallet counts once in the whole period, not once per UTC day. The count includes the proxy wallet of each observed trade and each maker wallet that a trade names. It is `null` when the stored wallet-level trades do not cover the whole period. It is not a complete count of all traders in these markets."
+            "description": "Number of distinct wallets that traded the stock's markets in the period. A wallet counts once in the whole period, not once per UTC day. The count includes the proxy wallet of each observed trade and each maker wallet that a trade names. Until yesterday's daily update finishes, the count uses yesterday's trades for stocks without a daily total. It is `null` when the stored wallet-level trades do not cover the whole period. It is not a complete count of all traders in these markets."
           },
           "sentiment_score": {
             "anyOf": [
@@ -27365,7 +27365,7 @@
             "title": "Version",
             "description": "API version.",
             "examples": [
-              "1.58.2"
+              "1.60.1"
             ]
           },
           "total_mentions": {
@@ -27430,7 +27430,7 @@
           {
             "status": "healthy",
             "service": "polymarket-stocks",
-            "version": "1.58.2",
+            "version": "1.60.1",
             "total_mentions": 8421,
             "tickers_tracked": 119,
             "scheduler": {
@@ -27522,7 +27522,7 @@
               }
             ],
             "title": "Buzz Score",
-            "description": "Buzz Score of all stock trading on Polymarket in the period, measured against the platform's activity in the 90 UTC days before the period's last day. About 50 is normal, 65 is high and 80 or more is unusually high. The weights are volume 45%, breadth 25%, engagement 15% and change 15%. Change compares the period with the equally long period before it. The volume part counts trades, not trading volume. Breadth grows with the number of active tickers and markets. Engagement is liquidity per trade. Sentiment does not change the score. For a period with volume, the baseline is a set of windows as long as the period. One window ends on each of these 90 days. Only full windows count. If fewer than 7 of these windows have volume, the API instead computes the score like the Buzz Score of a stock, from the platform's totals. That score uses trades, trading volume, traders, markets, liquidity and momentum.",
+            "description": "Buzz Score of all stock trading on Polymarket in the period, measured against the platform's activity in the 90 UTC days before the period's last day. About 50 is normal, 65 is high and 80 or more is unusually high. The weights are volume 45%, breadth 25%, engagement 15% and change 15%. Change compares the period with the equally long period before it. The volume part counts trades, not trading volume. Breadth grows with the number of active tickers and markets. Engagement is liquidity per trade. When the period ends today, the rest of the day counts like that of a usual day: the median workday of the 28 days before, or on Saturday and Sunday the median weekend day. Sentiment does not change the score. For a period with volume, the baseline is a set of windows as long as the period. One window ends on each of these 90 days. Only full windows count. If the platform's data is too short for 7 full windows, the score covers the longest period with the same last day that has them, if that period and its 7 windows have volume. All other fields cover the whole period. If fewer than 7 of these windows have volume, the API instead computes the score like the Buzz Score of a stock, from the platform's totals. That score uses trades, trading volume, traders, markets, liquidity and momentum.",
             "examples": [
               58.4
             ]
@@ -27585,7 +27585,7 @@
               }
             ],
             "title": "Unique Traders",
-            "description": "Number of distinct wallets that traded the markets of any stock in the period. A wallet counts once in the whole period, not once per UTC day or per stock. The count includes the proxy wallet of each observed trade and each maker wallet that a trade names. It is `null` when the stored wallet-level trades do not cover the whole period.",
+            "description": "Number of distinct wallets that traded the markets of any stock in the period. A wallet counts once in the whole period, not once per UTC day or per stock. The count includes the proxy wallet of each observed trade and each maker wallet that a trade names. Until yesterday's daily update finishes, the count uses yesterday's trades for stocks without a daily total. It is `null` when the stored wallet-level trades do not cover the whole period.",
             "examples": [
               281
             ]
@@ -27603,7 +27603,7 @@
             "type": "integer",
             "minimum": 0.0,
             "title": "Active Tickers",
-            "description": "Number of tickers with market activity in the period.",
+            "description": "Number of distinct stocks with a trade or an open market in the period. An open market counts even without a trade or a known price direction.",
             "examples": [
               31
             ]
@@ -27681,7 +27681,7 @@
             },
             "type": "array",
             "title": "Trend History",
-            "description": "Market Buzz Score of each UTC day, oldest first, ending with the `to` day. Each value measures its day against the 90 UTC days before that day, so it does not change with the period. It has one value per day of the period but at least 7 values. For a period shorter than 7 days, the first values cover the days before `from`. The last value covers today so far when the period ends today.",
+            "description": "Market Buzz Score of each UTC day, oldest first, ending with the `to` day. Each value measures its day against the 90 UTC days before that day, so it does not change with the period. It has one value per day of the period but at least 7 values; for a period without activity it can be empty. For a period shorter than 7 days, the first values cover the days before `from`. The last value covers today so far when the period ends today, and counts the rest of the day as usual.",
             "examples": [
               [
                 52.1,
@@ -28752,7 +28752,7 @@
               }
             ],
             "title": "Unique Traders",
-            "description": "Number of distinct wallets that traded the stock's markets in the period. A wallet counts once in the whole period, not once per UTC day. The count includes the proxy wallet of each observed trade and each maker wallet that a trade names. It is `null` when the stored wallet-level trades do not cover the whole period. It is not a complete count of all traders in these markets.",
+            "description": "Number of distinct wallets that traded the stock's markets in the period. A wallet counts once in the whole period, not once per UTC day. The count includes the proxy wallet of each observed trade and each maker wallet that a trade names. Until yesterday's daily update finishes, the count uses yesterday's trades for stocks without a daily total. It is `null` when the stored wallet-level trades do not cover the whole period. It is not a complete count of all traders in these markets.",
             "examples": [
               119
             ]
@@ -29277,7 +29277,7 @@
               }
             ],
             "title": "Unique Traders",
-            "description": "Number of distinct wallets that traded the markets of the sector's or country's tickers in the period. A wallet counts once in the whole period, not once per UTC day or per ticker. The count includes the proxy wallet of each observed trade and each maker wallet that a trade names. It is `null` when the stored wallet-level trades do not cover the whole period."
+            "description": "Number of distinct wallets that traded the markets of the sector's or country's tickers in the period. A wallet counts once in the whole period, not once per UTC day or per ticker. The count includes the proxy wallet of each observed trade and each maker wallet that a trade names. Until yesterday's daily update finishes, the count uses yesterday's trades for stocks without a daily total. It is `null` when the stored wallet-level trades do not cover the whole period."
           },
           "sentiment_score": {
             "anyOf": [
@@ -29298,14 +29298,14 @@
             "maximum": 100.0,
             "minimum": 0.0,
             "title": "Bullish Pct",
-            "description": "Percent of the classified market observations that are bullish. Each market counts once for every UTC day it is observed, so one market can count on several days. The API classifies each observation as bullish, bearish or neutral from the market price and from whether YES is bullish or bearish for the stock. An observation without a known direction or price counts as neutral."
+            "description": "Percent of the classified market observations that are bullish. Each market counts once for every UTC day it is observed, so one market can count on several days. The API classifies each observation as bullish, bearish or neutral from the market price and from whether YES is bullish or bearish for the stock. An observation without a known direction or price counts as neutral. Exact half percentage points round to the nearest even integer."
           },
           "bearish_pct": {
             "type": "integer",
             "maximum": 100.0,
             "minimum": 0.0,
             "title": "Bearish Pct",
-            "description": "Percent of the classified market observations that are bearish. Each market counts once for every UTC day it is observed, so one market can count on several days. The API classifies each observation as bullish, bearish or neutral from the market price and from whether YES is bullish or bearish for the stock. An observation without a known direction or price counts as neutral."
+            "description": "Percent of the classified market observations that are bearish. Each market counts once for every UTC day it is observed, so one market can count on several days. The API classifies each observation as bullish, bearish or neutral from the market price and from whether YES is bullish or bearish for the stock. An observation without a known direction or price counts as neutral. Exact half percentage points round to the nearest even integer."
           },
           "total_liquidity": {
             "type": "number",
@@ -29461,7 +29461,7 @@
               }
             ],
             "title": "Unique Traders",
-            "description": "Number of distinct wallets that traded the markets of the sector's or country's tickers in the period. A wallet counts once in the whole period, not once per UTC day or per ticker. The count includes the proxy wallet of each observed trade and each maker wallet that a trade names. It is `null` when the stored wallet-level trades do not cover the whole period."
+            "description": "Number of distinct wallets that traded the markets of the sector's or country's tickers in the period. A wallet counts once in the whole period, not once per UTC day or per ticker. The count includes the proxy wallet of each observed trade and each maker wallet that a trade names. Until yesterday's daily update finishes, the count uses yesterday's trades for stocks without a daily total. It is `null` when the stored wallet-level trades do not cover the whole period."
           },
           "sentiment_score": {
             "anyOf": [
@@ -29482,14 +29482,14 @@
             "maximum": 100.0,
             "minimum": 0.0,
             "title": "Bullish Pct",
-            "description": "Percent of the classified market observations that are bullish. Each market counts once for every UTC day it is observed, so one market can count on several days. The API classifies each observation as bullish, bearish or neutral from the market price and from whether YES is bullish or bearish for the stock. An observation without a known direction or price counts as neutral."
+            "description": "Percent of the classified market observations that are bullish. Each market counts once for every UTC day it is observed, so one market can count on several days. The API classifies each observation as bullish, bearish or neutral from the market price and from whether YES is bullish or bearish for the stock. An observation without a known direction or price counts as neutral. Exact half percentage points round to the nearest even integer."
           },
           "bearish_pct": {
             "type": "integer",
             "maximum": 100.0,
             "minimum": 0.0,
             "title": "Bearish Pct",
-            "description": "Percent of the classified market observations that are bearish. Each market counts once for every UTC day it is observed, so one market can count on several days. The API classifies each observation as bullish, bearish or neutral from the market price and from whether YES is bullish or bearish for the stock. An observation without a known direction or price counts as neutral."
+            "description": "Percent of the classified market observations that are bearish. Each market counts once for every UTC day it is observed, so one market can count on several days. The API classifies each observation as bullish, bearish or neutral from the market price and from whether YES is bullish or bearish for the stock. An observation without a known direction or price counts as neutral. Exact half percentage points round to the nearest even integer."
           },
           "total_liquidity": {
             "type": "number",
@@ -29677,7 +29677,7 @@
               }
             ],
             "title": "Unique Traders",
-            "description": "Number of distinct wallets that traded the stock's markets in the period. A wallet counts once in the whole period, not once per UTC day. The count includes the proxy wallet of each observed trade and each maker wallet that a trade names. It is `null` when the stored wallet-level trades do not cover the whole period. It is not a complete count of all traders in these markets.",
+            "description": "Number of distinct wallets that traded the stock's markets in the period. A wallet counts once in the whole period, not once per UTC day. The count includes the proxy wallet of each observed trade and each maker wallet that a trade names. Until yesterday's daily update finishes, the count uses yesterday's trades for stocks without a daily total. It is `null` when the stored wallet-level trades do not cover the whole period. It is not a complete count of all traders in these markets.",
             "examples": [
               119
             ]
@@ -30011,7 +30011,7 @@
               }
             ],
             "title": "Buzz Score",
-            "description": "Buzz Score of all stock discussion on Reddit in the period, measured against the platform's activity in the 90 UTC days before the period's last day. About 50 is normal, 65 is high and 80 or more is unusually high. The weights are volume 45%, breadth 25%, engagement 15% and change 15%. Change compares the period with the equally long period before it. The volume part counts weighted mentions. Breadth grows with the number of active tickers and the subreddit spread. Engagement is upvotes per weighted mention. Sentiment does not change the score. For a period with volume, the baseline is a set of windows as long as the period. One window ends on each of these 90 days. Only full windows count. If fewer than 7 of these windows have volume, the API instead computes the score like the Buzz Score of a stock, from the platform's totals. That score includes the subreddit spread.",
+            "description": "Buzz Score of all stock discussion on Reddit in the period, measured against the platform's activity in the 90 UTC days before the period's last day. About 50 is normal, 65 is high and 80 or more is unusually high. The weights are volume 45%, breadth 25%, engagement 15% and change 15%. Change compares the period with the equally long period before it. The volume part counts weighted mentions. Breadth grows with the number of active tickers and the subreddit spread. Engagement is upvotes per weighted mention. When the period ends today, the rest of the day counts like that of a usual day: the median workday of the 28 days before, or on Saturday and Sunday the median weekend day. Sentiment does not change the score. For a period with volume, the baseline is a set of windows as long as the period. One window ends on each of these 90 days. Only full windows count. If the platform's data is too short for 7 full windows, the score covers the longest period with the same last day that has them, if that period and its 7 windows have volume. All other fields cover the whole period. If fewer than 7 of these windows have volume, the API instead computes the score like the Buzz Score of a stock, from the platform's totals. That score includes the subreddit spread.",
             "examples": [
               57.4
             ]
@@ -30058,7 +30058,7 @@
             "type": "integer",
             "minimum": 0.0,
             "title": "Subreddit Count",
-            "description": "Number of subreddits with mentions in the period.",
+            "description": "Number of distinct subreddits with mentions in the period. Each subreddit counts once across all days.",
             "examples": [
               21
             ]
@@ -30076,7 +30076,7 @@
             "type": "integer",
             "minimum": 0.0,
             "title": "Active Tickers",
-            "description": "Number of stock tickers with mentions in the period.",
+            "description": "Number of distinct stock tickers with at least one mention across the whole period.",
             "examples": [
               1000
             ]
@@ -30168,7 +30168,7 @@
             },
             "type": "array",
             "title": "Trend History",
-            "description": "Market Buzz Score of each UTC day, oldest first, ending with the `to` day. Each value measures its day against the 90 UTC days before that day, so it does not change with the period. It has one value per day of the period but at least 7 values. For a period shorter than 7 days, the first values cover the days before `from`. The last value covers today so far when the period ends today.",
+            "description": "Market Buzz Score of each UTC day, oldest first, ending with the `to` day. Each value measures its day against the 90 UTC days before that day, so it does not change with the period. It has one value per day of the period but at least 7 values; for a period without activity it can be empty. For a period shorter than 7 days, the first values cover the days before `from`. The last value covers today so far when the period ends today, and counts the rest of the day as usual.",
             "examples": [
               [
                 49.8,
@@ -30695,7 +30695,7 @@
             "title": "Version",
             "description": "API version.",
             "examples": [
-              "1.58.2"
+              "1.60.1"
             ]
           },
           "summary": {
@@ -30725,7 +30725,7 @@
           {
             "status": "healthy",
             "service": "adanos-api",
-            "version": "1.58.2",
+            "version": "1.60.1",
             "summary": {
               "total": 5,
               "healthy": 5,
@@ -30736,27 +30736,27 @@
               "news-stocks": {
                 "service": "news-stocks",
                 "status": "healthy",
-                "version": "1.58.2"
+                "version": "1.60.1"
               },
               "polymarket-stocks": {
                 "service": "polymarket-stocks",
                 "status": "healthy",
-                "version": "1.58.2"
+                "version": "1.60.1"
               },
               "reddit-crypto": {
                 "service": "reddit-crypto",
                 "status": "healthy",
-                "version": "1.58.2"
+                "version": "1.60.1"
               },
               "reddit-stocks": {
                 "service": "reddit-stocks",
                 "status": "healthy",
-                "version": "1.58.2"
+                "version": "1.60.1"
               },
               "x-stocks": {
                 "service": "x-stocks",
                 "status": "healthy",
-                "version": "1.58.2"
+                "version": "1.60.1"
               }
             }
           }
@@ -31601,7 +31601,7 @@
               }
             ],
             "title": "Subreddit Count",
-            "description": "Number of subreddits with mentions.",
+            "description": "Number of distinct subreddits with mentions in the period. Each subreddit counts once across all days.",
             "examples": [
               8
             ]
@@ -31688,7 +31688,7 @@
               }
             ],
             "title": "Top Subreddits",
-            "description": "Top 5 subreddits by mentions, inherited thread-context mentions included."
+            "description": "Top 5 subreddits by mentions across the period, inherited thread-context mentions included. Each day counts the same mentions as the total. Ties are alphabetical. Mentions without a subreddit count under `unknown`, together with mentions in r/unknown. If only counts are available for part of a subreddit's history, its scores are `null`."
           },
           "daily_trend": {
             "anyOf": [
@@ -31965,7 +31965,7 @@
           "unique_tickers": {
             "type": "integer",
             "title": "Unique Tickers",
-            "description": "Number of distinct tickers with mentions.",
+            "description": "Number of distinct stock tickers with at least one mention in this group across the whole period.",
             "examples": [
               34
             ]
@@ -31973,7 +31973,7 @@
           "subreddit_count": {
             "type": "integer",
             "title": "Subreddit Count",
-            "description": "Number of subreddits with mentions.",
+            "description": "Number of distinct subreddits with mentions in the period. Each subreddit counts once across all days.",
             "examples": [
               15
             ]
@@ -32167,7 +32167,7 @@
           "unique_tickers": {
             "type": "integer",
             "title": "Unique Tickers",
-            "description": "Number of distinct tickers with mentions.",
+            "description": "Number of distinct stock tickers with at least one mention in this group across the whole period.",
             "examples": [
               34
             ]
@@ -32175,7 +32175,7 @@
           "subreddit_count": {
             "type": "integer",
             "title": "Subreddit Count",
-            "description": "Number of subreddits with mentions.",
+            "description": "Number of distinct subreddits with mentions in the period. Each subreddit counts once across all days.",
             "examples": [
               15
             ]
@@ -32400,7 +32400,7 @@
           "subreddit_count": {
             "type": "integer",
             "title": "Subreddit Count",
-            "description": "Number of subreddits with mentions.",
+            "description": "Number of distinct subreddits with mentions in the period. Each subreddit counts once across all days.",
             "examples": [
               8
             ]
@@ -32964,7 +32964,7 @@
             "title": "Version",
             "description": "API version.",
             "examples": [
-              "1.58.2"
+              "1.60.1"
             ]
           },
           "total_mentions": {
@@ -33033,7 +33033,7 @@
           {
             "status": "healthy",
             "service": "x-stocks",
-            "version": "1.58.2",
+            "version": "1.60.1",
             "total_mentions": 15420,
             "tickers_tracked": 247,
             "scheduler": {
@@ -33125,7 +33125,7 @@
               }
             ],
             "title": "Buzz Score",
-            "description": "Buzz Score of all stock discussion on X/Twitter in the period, measured against the platform's activity in the 90 UTC days before the period's last day. About 50 is normal, 65 is high and 80 or more is unusually high. The weights are volume 45%, breadth 25%, engagement 15% and change 15%. Change compares the period with the equally long period before it. The volume part counts mentions. Breadth grows with the number of active tickers and the author spread. Engagement is likes per mention. Sentiment does not change the score. For a period with volume, the baseline is a set of windows as long as the period. One window ends on each of these 90 days. Only full windows count. If fewer than 7 of these windows have volume, the API instead computes the score like the Buzz Score of a stock, from the platform's totals. That score includes the author spread.",
+            "description": "Buzz Score of all stock discussion on X/Twitter in the period, measured against the platform's activity in the 90 UTC days before the period's last day. About 50 is normal, 65 is high and 80 or more is unusually high. The weights are volume 45%, breadth 25%, engagement 15% and change 15%. Change compares the period with the equally long period before it. The volume part counts mentions. Breadth grows with the number of active tickers and the author spread. Engagement is likes per mention. When the period ends today, the rest of the day counts like that of a usual day: the median workday of the 28 days before, or on Saturday and Sunday the median weekend day. Sentiment does not change the score. For a period with volume, the baseline is a set of windows as long as the period. One window ends on each of these 90 days. Only full windows count. If the platform's data is too short for 7 full windows, the score covers the longest period with the same last day that has them, if that period and its 7 windows have volume. All other fields cover the whole period. If fewer than 7 of these windows have volume, the API instead computes the score like the Buzz Score of a stock, from the platform's totals. That score includes the author spread.",
             "examples": [
               56.2
             ]
@@ -33282,7 +33282,7 @@
             },
             "type": "array",
             "title": "Trend History",
-            "description": "Market Buzz Score of each UTC day, oldest first, ending with the `to` day. Each value measures its day against the 90 UTC days before that day, so it does not change with the period. It has one value per day of the period but at least 7 values. For a period shorter than 7 days, the first values cover the days before `from`. The last value covers today so far when the period ends today.",
+            "description": "Market Buzz Score of each UTC day, oldest first, ending with the `to` day. Each value measures its day against the 90 UTC days before that day, so it does not change with the period. It has one value per day of the period but at least 7 values; for a period without activity it can be empty. For a period shorter than 7 days, the first values cover the days before `from`. The last value covers today so far when the period ends today, and counts the rest of the day as usual.",
             "examples": [
               [
                 48.9,
@@ -35127,7 +35127,7 @@
     },
     {
       "name": "X/Twitter Stocks",
-      "description": "X/Twitter Stocks measures stock discussion in cashtag tweets and their replies. Likes appear in `total_upvotes`."
+      "description": "X/Twitter Stocks measures stock discussion in cashtag tweets and their replies. Likes appear in `total_upvotes`. Like News, it uses one key per company, such as `BRK`."
     },
     {
       "name": "Polymarket Stocks",
@@ -35135,7 +35135,7 @@
     },
     {
       "name": "News Stocks",
-      "description": "News Stocks measures stock coverage in financial news articles. `source_count` counts the sources that covered the stock. A source is usually one publisher, such as `bloomberg`. With `source`, the three trending endpoints count only the mentions from that source. News uses one key per company, so use `BRK` where Reddit and X take `BRK.B`."
+      "description": "News Stocks measures stock coverage in financial news articles. `source_count` counts the sources that covered the stock. A source is usually one publisher, such as `bloomberg`. With `source`, the three trending endpoints count only the mentions from that source. News uses one key per company, so use `BRK` where Reddit takes `BRK.B`."
     },
     {
       "name": "Health-Check",
@@ -35145,5 +35145,9 @@
       "name": "Finance Sentiment",
       "description": "Finance Sentiment scores the sentiment of a financial text you send, such as a headline or a sentence about a company. It uses Adanos News Sentiment 5.5 and needs the Professional plan."
     }
-  ]
+  ],
+  "externalDocs": {
+    "description": "API documentation with one page per endpoint",
+    "url": "https://adanos.com/docs"
+  }
 }

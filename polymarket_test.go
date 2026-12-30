@@ -66,7 +66,7 @@ func TestPolymarketGraphErrors(t *testing.T) {
 	for _, tc := range []struct {
 		ticker string
 		status int
-	}{{"BK", 404}, {"BRK.B", 422}, {"BRK-B", 422}, {"$AAPL", 422}, {"BRK", 503}} {
+	}{{"PTY", 404}, {"BRK.B", 422}, {"BRK-B", 422}, {"$AAPL", 422}, {"BRK", 503}} {
 		t.Run(fmt.Sprintf("%s/%d", tc.ticker, tc.status), func(t *testing.T) {
 			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 				if r.URL.Path != "/polymarket/stocks/v1/stock/"+tc.ticker+"/mentions" {
